@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="google-client-id" content="">
+<meta name="planify-user" content="">
 <title>Planify - Project and Finance Planner for Luna Beach Club</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -396,6 +397,11 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
 .ne{color:var(--mute);font-size:14px;text-align:center;padding:22px 0;margin:0}
 .nf{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:4px;padding:6px 4px 2px}
 .me.out::after{display:none}
+.arow{display:flex;gap:4px}.arow .aout{flex:1}
+.steps{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px;line-height:1.4}.steps a{color:var(--ink);font-weight:600}
+.icserr{margin:0;color:#c0392b;font-size:14px}.icserr:empty{display:none}
+.icsnote{margin:0;color:var(--mute);font-size:13px;line-height:1.45}
+#m3Ok:disabled{opacity:.6;cursor:progress}
 .acct{width:320px;padding:14px;display:grid;gap:12px}
 .acct .ah b{display:block;font-size:16px}.acct .ah small{display:block;color:var(--mute);font-size:14px;line-height:1.4;margin-top:2px}
 .acct .ah-me{display:flex;gap:12px;align-items:center}
@@ -541,6 +547,18 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
  </form>
 </div>
 <div class="modal" id="modal2" hidden><form id="form2"><h2 id="m2Title" style="font-size:24px;font-weight:700"></h2><div id="m2Body" style="display:grid;gap:12px"></div><div class="act"><button type="button" class="btn light" id="m2Cancel">Cancel</button><button class="btn" id="m2Ok">Save</button></div></form></div>
+<div class="modal" id="modal3" hidden><form id="form3" novalidate>
+ <h2 style="font-size:24px;font-weight:700">Connect Google Calendar</h2>
+ <ol class="steps">
+  <li>Open <a href="https://calendar.google.com/calendar/r/settings" target="_blank" rel="noopener">Google Calendar settings</a>.</li>
+  <li>Under <b>Settings for my calendars</b>, choose your calendar, then <b>Integrate calendar</b>.</li>
+  <li>Copy <b>Secret address in iCal format</b> and paste it below.</li>
+ </ol>
+ <label>Secret address in iCal format<input id="icsIn" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"></label>
+ <p class="icserr" id="icsErr" role="alert"></p>
+ <p class="icsnote">Anyone with this address can see your calendar, so keep it private. Planify saves it only in this browser. Changes in Google Calendar can take a few hours to show up here.</p>
+ <div class="act"><button type="button" class="btn light" id="m3Cancel">Cancel</button><button class="btn" id="m3Ok">Connect</button></div>
+</form></div>
 <div class="toast" id="toast" hidden><span id="toastT"></span><button id="undo">Undo</button></div>
 
 <script>
@@ -658,7 +676,8 @@ function whenLabel(i){const now=refNow();
  const m=Math.round((i.t-now)/6e4);if(sameDay(i.t,now))return m>=60?`In ${Math.floor(m/60)} h ${m%60} min`:`In ${m} min`;
  return i.t.toLocaleDateString('en-GB',{weekday:'long'})+' · '+hhmm(i.t)}
 function renderNext(){const items=nuItems(),feat=items.find(i=>!i.overdue&&!i.allDay)||items.find(i=>!i.overdue)||items[0],rest=items.filter(i=>i!==feat).slice(0,3),now=refNow();
- const calLine=calDriver==='google'&&cal.state==='notconnected'?'Google Calendar isn\'t set up for this site yet.'
+ const calLine=calDriver==='ics'&&cal.state==='approval'?'Connect your Google Calendar to see your events here.'
+  :calDriver==='google'&&cal.state==='notconnected'?'Google Calendar isn\'t set up for this site yet.'
   :calDriver==='google'&&cal.state==='approval'?'Sign in with Google to see your calendar here.'
   :({ok:`Google Calendar synced${cal.at?' '+hhmm(new Date(cal.at)):''}${cal.warn?' · '+esc(cal.warn):''}`,loading:'Loading Google Calendar…',
   notconnected:'Google Calendar isn\'t connected. Add it in claude.ai Settings → Connectors, then reload.',reauth:'Google Calendar needs reconnecting'+(calDriver==='google'?'.':' in claude.ai Settings → Connectors.'),
@@ -681,7 +700,7 @@ function renderNext(){const items=nuItems(),feat=items.find(i=>!i.overdue&&!i.al
   const inner=`<time class="${i.overdue?'red':''}">${col}</time><div style="flex:1">${esc(i.title)}<small>${esc(i.src==='cal'||i.src==='ses'?(i.loc||(i.allDay?'All day':'Calendar')):lab)}</small></div>${go?ic2('chev'):''}`;
   return `<li>${go?`<a href="${esc(go)}"${i.src==='cal'?' target="_blank" rel="noopener"':''}>${inner}</a>`:`<div class="nolink">${inner}</div>`}</li>`}).join('')||'<li><div class="nolink"><small>Nothing else coming up</small></div></li>'}</ul>`;
 
- const calBtn=calDriver==='google'&&(cal.state==='approval'||cal.state==='reauth')?gBtn('data-nact="connect"','Sign in'):cal.state==='approval'?'<button class="nb w" data-nact="connect">Connect</button>':cal.state==='error'?'<button class="nb" data-nact="connect">Retry</button>':'';
+ const calBtn=calDriver==='ics'&&cal.state==='approval'?gBtn('data-nact="connect"','Connect'):calDriver==='google'&&(cal.state==='approval'||cal.state==='reauth')?gBtn('data-nact="connect"','Sign in'):cal.state==='approval'?'<button class="nb w" data-nact="connect">Connect</button>':cal.state==='error'?'<button class="nb" data-nact="connect">Retry</button>':'';
  if(calLine&&cal.state!=='ok'&&cal.state!=='loading'&&cal.state!=='unavailable')h+=`<div class="calfoot">${ic2('cal')}<span>${calLine}</span>${calBtn}</div>`;
  $('next').innerHTML=h}
 $('next').addEventListener('click',async e=>{const f=e.target.closest('[data-nuf]');if(f){nuF=f.dataset.nuf;renderNext();return}
@@ -752,7 +771,7 @@ function googleRedirect(silent){if(!gClientId)return;
  else u.searchParams.set('prompt','select_account');
  location.assign(u.toString())}
 function canSilent(){if(!gAccount)return false;let t=0;try{t=+sessionStorage.getItem(GTRY)||0}catch(e){}return Date.now()-t>120000}
-function busy(){return !$('modal').hidden||!$('modal2').hidden||!!drag||document.visibilityState!=='visible'}
+function busy(){return !$('modal').hidden||!$('modal2').hidden||!$('modal3').hidden||!!drag||document.visibilityState!=='visible'}
 async function pullGoogleUser(){if(!gTokenFresh())return;
  try{const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+gAccess.token}});if(!r.ok)return;const m=await r.json();
   saveGAccount({name:String(m.name||''),email:String(m.email||''),avatar:safeHttps(m.picture)})}catch(e){}
@@ -783,7 +802,7 @@ async function loadGoogleMonth(){const [f,b]=gridRange(),k=iso(f),c=calMonths[k]
 async function initGoogleCal(){calDriver='google';loadGAccount();
  if(gAccount){viewer={name:gAccount.name||gAccount.email,avatar:gAccount.avatar};paintViewer()}
  gClientId=await loadClientId();
- if(!gClientId){cal.state='notconnected';renderNext();renderCal();renderAcct();return}
+ if(!gClientId){viewer={name:'',avatar:''};paintViewer();return initIcsCal()}
  if(gReturn&&gReturn.error){const quiet=['interaction_required','login_required','consent_required','account_selection_required'].includes(gReturn.error);
   if(gReturn.error==='access_denied'||quiet){cal.state='approval';cal.warn=''}else{cal.state='error';cal.warn=gReturn.error==='state_mismatch'?'Sign-in expired, try again':String(gReturn.error).replace(/_/g,' ').slice(0,80)}
   if(quiet&&gAccount&&gAccount.email)cal.warn='';
@@ -804,10 +823,116 @@ async function disconnectGoogle(){const token=gAccess&&gAccess.token;
  viewer={name:'',avatar:''};paintViewer();
  renderNext();renderCal();renderAcct();toast('Signed out of Google');
  if(token)fetch('https://oauth2.googleapis.com/revoke',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'token='+encodeURIComponent(token)}).catch(()=>{})}
+/* ics:start */
+const ICS={
+ DAYS:{SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6},fmt:{},
+ unesc:v=>v.replace(/\\([\\;,nN])/g,(m,c)=>c==='n'||c==='N'?'\n':c),
+ prop(line){let i=0,q=false;for(;i<line.length;i++){const c=line[i];if(c==='"')q=!q;else if(c===':'&&!q)break}
+  const parts=line.slice(0,i).split(';'),name=parts.shift().toUpperCase(),params={};
+  parts.forEach(p=>{const j=p.indexOf('=');if(j>0)params[p.slice(0,j).toUpperCase()]=p.slice(j+1).replace(/^"|"$/g,'')});
+  return {name,params,value:line.slice(i+1)}},
+ parseDT(value,params){const m=/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(String(value).trim());if(!m)return null;
+  const allDay=!m[4]||(params&&params.VALUE==='DATE');
+  return {y:+m[1],mo:+m[2],d:+m[3],h:allDay?0:+m[4],mi:allDay?0:+m[5],s:allDay?0:+m[6],allDay,utc:!!m[7],tz:!m[7]&&params&&params.TZID||''}},
+ tzOff(tz,ms){const f=ICS.fmt[tz]||(ICS.fmt[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}));
+  const p={};f.formatToParts(new Date(ms)).forEach(x=>p[x.type]=x.value);return Date.UTC(+p.year,p.month-1,+p.day,+p.hour%24,+p.minute,+p.second)-ms},
+ toDate(t){if(t.allDay)return new Date(t.y,t.mo-1,t.d);
+  if(t.utc)return new Date(Date.UTC(t.y,t.mo-1,t.d,t.h,t.mi,t.s));
+  if(t.tz){const g=Date.UTC(t.y,t.mo-1,t.d,t.h,t.mi,t.s);try{const o=ICS.tzOff(t.tz,g);let r=g-o;const o2=ICS.tzOff(t.tz,r);if(o2!==o)r=g-o2;return new Date(r)}catch(e){}}
+  return new Date(t.y,t.mo-1,t.d,t.h,t.mi,t.s)},
+ dur(v){const m=/^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(String(v).trim());if(!m)return null;
+  const ms=((+m[2]||0)*7*864e5)+((+m[3]||0)*864e5)+((+m[4]||0)*36e5)+((+m[5]||0)*6e4)+((+m[6]||0)*1e3);return m[1]==='-'?-ms:ms},
+ parse(text){const lines=String(text).replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,'').split('\n');const out=[];let ev=null,depth=0;
+  for(const line of lines){if(!line)continue;const p=ICS.prop(line);
+   if(p.name==='BEGIN'){if(p.value==='VEVENT'&&!ev){ev={uid:'',title:'',loc:'',status:'',start:null,end:null,dur:null,rrule:null,ex:[],recur:null,people:[],join:''};depth=0}else if(ev)depth++;continue}
+   if(p.name==='END'){if(ev&&p.value==='VEVENT'&&depth===0){if(ev.start)out.push(ev);ev=null}else if(ev)depth--;continue}
+   if(!ev||depth)continue;const v=p.value;
+   switch(p.name){
+    case 'UID':ev.uid=v;break;case 'SUMMARY':ev.title=ICS.unesc(v);break;case 'LOCATION':ev.loc=ICS.unesc(v).trim();break;case 'STATUS':ev.status=v.toUpperCase();break;
+    case 'DTSTART':ev.start=ICS.parseDT(v,p.params);break;case 'DTEND':ev.end=ICS.parseDT(v,p.params);break;case 'DURATION':ev.dur=ICS.dur(v);break;
+    case 'RRULE':ev.rrule=Object.fromEntries(v.split(';').map(kv=>{const j=kv.indexOf('=');return [kv.slice(0,j).toUpperCase(),kv.slice(j+1)]}));break;
+    case 'EXDATE':v.split(',').forEach(x=>{const t=ICS.parseDT(x,p.params);if(t)ev.ex.push(ICS.toDate(t).getTime())});break;
+    case 'RECURRENCE-ID':{const t=ICS.parseDT(v,p.params);if(t)ev.recur=ICS.toDate(t).getTime();break}
+    case 'ATTENDEE':{const n=p.params.CN||v.replace(/^mailto:/i,'');if(n&&ev.people.length<20)ev.people.push(n);break}
+    case 'X-GOOGLE-CONFERENCE':ev.join=safeHttps(v.trim());break}}
+  return out},
+ day:(y,mo,d)=>Math.round(Date.UTC(y,mo-1,d)/864e5),
+ civ(n){const t=new Date(n*864e5);return {y:t.getUTCFullYear(),mo:t.getUTCMonth()+1,d:t.getUTCDate(),wd:t.getUTCDay()}},
+ mdays:(y,mo)=>new Date(Date.UTC(y,mo,0)).getUTCDate(),
+ occurrences(ev,toMs,skip){const s0=ev.start,first=ICS.toDate(s0),r=ev.rrule;if(!r)return [first];
+  const iv=Math.max(1,parseInt(r.INTERVAL,10)||1),count=r.COUNT?parseInt(r.COUNT,10):Infinity;
+  let until=Infinity;if(r.UNTIL){const u=ICS.parseDT(r.UNTIL,{});if(u)until=u.allDay?ICS.toDate({...s0,y:u.y,mo:u.mo,d:u.d,allDay:s0.allDay}).getTime()+(s0.allDay?0:864e5-1):ICS.toDate(u).getTime()}
+  const base=ICS.day(s0.y,s0.mo,s0.d),bw=ICS.civ(base).wd,ex=new Set(ev.ex),out=[];
+  const by=(r.BYDAY||'').split(',').filter(Boolean).map(x=>{const m=/^([+-]?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/.exec(x.toUpperCase());return m?{n:m[1]?+m[1]:0,wd:ICS.DAYS[m[2]]}:null}).filter(Boolean);
+  const bmd=(r.BYMONTHDAY||'').split(',').filter(Boolean).map(Number).filter(n=>n&&Math.abs(n)<=31);
+  let seen=0,done=false;
+  const take=n=>{if(n<base)return;const c=ICS.civ(n),st=ICS.toDate({...s0,y:c.y,mo:c.mo,d:c.d}),ms=st.getTime();
+   if(ms>until||ms>=toMs||seen>=count){done=true;return}seen++;if(!ex.has(ms)&&!(skip&&skip.has(ev.uid+'|'+ms)))out.push(st)};
+  const inMonth=(y,mo)=>{const dim=ICS.mdays(y,mo),start=ICS.day(y,mo,1);let ds=[];
+   if(by.length){by.forEach(b=>{const all=[];for(let d=1;d<=dim;d++)if(ICS.civ(start+d-1).wd===b.wd)all.push(d);
+     if(!b.n)ds.push(...all);else{const d=b.n>0?all[b.n-1]:all[all.length+b.n];if(d)ds.push(d)}})}
+   else if(bmd.length)bmd.forEach(n=>{const d=n>0?n:dim+n+1;if(d>=1&&d<=dim)ds.push(d)});
+   else if(s0.d<=dim)ds.push(s0.d);
+   return [...new Set(ds)].sort((a,b)=>a-b).map(d=>start+d-1)};
+  for(let k=0;k<20000&&!done;k++){
+   if(r.FREQ==='DAILY')take(base+k*iv);
+   else if(r.FREQ==='WEEKLY'){const ws=base-((bw+6)%7)+k*7*iv,wds=by.length?[...new Set(by.map(b=>b.wd))]:[bw];wds.map(w=>ws+((w+6)%7)).sort((a,b)=>a-b).forEach(n=>{if(!done)take(n)})}
+   else if(r.FREQ==='MONTHLY'){const mi=s0.mo-1+k*iv,y=s0.y+Math.floor(mi/12),mo=mi%12+1;inMonth(y,mo).forEach(n=>{if(!done)take(n)})}
+   else if(r.FREQ==='YEARLY'){const y=s0.y+k*iv,mo=parseInt(r.BYMONTH,10)||s0.mo;(by.length||bmd.length?inMonth(y,mo):(s0.d<=ICS.mdays(y,mo)?[ICS.day(y,mo,s0.d)]:[])).forEach(n=>{if(!done)take(n)})}
+   else{out.push(first);break}}
+  return out},
+ between(list,from,to){const f=from.getTime(),t=to.getTime(),out=[];
+  const skip=new Set(list.filter(e=>e.recur!=null).map(e=>e.uid+'|'+e.recur));
+  list.forEach(e=>{if(e.status==='CANCELLED'&&e.recur==null)return;
+   const s=ICS.toDate(e.start),len=e.end?ICS.toDate(e.end)-s:e.dur!=null?e.dur:(e.start.allDay?864e5:36e5);
+   if(e.recur!=null){if(e.status==='CANCELLED')return;const en=new Date(s.getTime()+Math.max(0,len));if(en>from&&s<to)out.push({e,s,en});return}
+   ICS.occurrences(e,t,skip).forEach(st=>{const en=new Date(st.getTime()+Math.max(0,len));if(en.getTime()>f&&st.getTime()<t)out.push({e,s:st,en})})});
+  return out.filter(o=>!(o.e.start.allDay&&(o.en-o.s)/864e5>7)).sort((a,b)=>a.s-b.s).map(({e,s,en})=>({title:e.title||'(No title)',start:s,end:en,allDay:!!e.start.allDay,loc:e.loc,people:e.people,join:e.join,url:''}))}};
+/* ics:end */
+const planUser=(()=>{const m=document.querySelector('meta[name="planify-user"]'),v=m&&m.content||'';return /^[A-Za-z0-9._-]{1,40}$/.test(v)?v:''})();
+const ICS_RE=/^https:\/\/calendar\.google\.com\/calendar\/ical\/([A-Za-z0-9%._@+-]+)\/(private-[0-9a-f]+|public)\/basic\.ics$/i;
+let icsUrl='',icsList=null,icsPoll=null;
+const icsKey=()=>'planify-ics:'+planUser;
+const icsProxy=u=>{const m=String(u||'').trim().match(ICS_RE);return m?`/gcal-ics/${m[1]}/${m[2]}/basic.ics`:''};
+async function icsFetch(u){const p=icsProxy(u);if(!p){const err=new Error('link');err.code='tool_error';err.message='That isn\'t a Google Calendar iCal address';throw err}
+ let r;try{r=await fetch(p,{cache:'no-store',credentials:'same-origin'})}catch(e){const err=new Error('net');err.code='tool_error';err.message='Couldn\'t reach Google Calendar';throw err}
+ const t=r.ok?await r.text():'';
+ if(!r.ok||!/^\s*BEGIN:VCALENDAR/.test(t)){const err=new Error('ics');err.code='tool_error';err.message=r.status===404?'Google didn\'t recognise that address. Copy it again from Google Calendar settings':'Google Calendar returned '+(r.ok?'something that isn\'t a calendar':r.status);throw err}
+ return ICS.parse(t)}
+function icsApply(list){icsList=list;Object.keys(calMonths).forEach(k=>delete calMonths[k]);
+ const [a,b]=calRange();cal.events=ICS.between(list,new Date(a),new Date(b));cal.at=Date.now();cal.state='ok';cal.warn='';
+ if(!viewer.name&&!planUser)cal.who='';renderNext();renderCal();renderAcct()}
+async function icsLoad(){if(!icsUrl)return;if(cal.state!=='ok'){cal.state='loading';renderNext()}
+ try{icsApply(await icsFetch(icsUrl))}catch(err){calFail(err)}}
+function icsMonth(){if(!icsList)return;const [f,b]=gridRange(),k=iso(f);if(calMonths[k])return;calMonths[k]={state:'ok',events:ICS.between(icsList,f,b),at:Date.now()};renderCal()}
+function initIcsCal(){calDriver='ics';
+ if(planUser&&!viewer.name){viewer={name:planUser,avatar:''};paintViewer()}
+ try{icsUrl=localStorage.getItem(icsKey())||''}catch(e){}
+ if(!icsProxy(icsUrl))icsUrl='';
+ if(!icsPoll)icsPoll=setInterval(()=>{if(icsUrl&&document.visibilityState==='visible')icsLoad()},300000);
+ if(icsUrl)icsLoad();else{cal.state='approval';renderNext();renderCal();renderAcct()}}
+function openIcs(){$('icsIn').value=icsUrl;$('icsErr').textContent='';$('m3Ok').disabled=false;$('m3Ok').textContent='Connect';$('modal3').hidden=false;$('icsIn').focus()}
+function icsDisconnect(){icsUrl='';icsList=null;try{localStorage.removeItem(icsKey())}catch(e){}
+ cal.events=[];cal.at=null;cal.warn='';cal.state='approval';Object.keys(calMonths).forEach(k=>delete calMonths[k]);
+ renderNext();renderCal();renderAcct();toast('Google Calendar disconnected')}
+$('form3').addEventListener('submit',async e=>{e.preventDefault();const u=$('icsIn').value.trim();
+ if(!icsProxy(u)){$('icsErr').textContent='Paste the Secret address in iCal format. It starts with https://calendar.google.com/calendar/ical/ and ends with basic.ics.';return}
+ $('m3Ok').disabled=true;$('m3Ok').textContent='Connecting…';$('icsErr').textContent='';
+ try{const list=await icsFetch(u);icsUrl=u;try{localStorage.setItem(icsKey(),u)}catch(err){}$('modal3').hidden=true;icsApply(list);toast('Google Calendar connected')}
+ catch(err){$('icsErr').textContent=err&&err.message||'Couldn\'t connect'}
+ finally{$('m3Ok').disabled=false;$('m3Ok').textContent='Connect'}});
+$('m3Cancel').onclick=()=>$('modal3').hidden=true;
+$('modal3').addEventListener('click',e=>{if(e.target.id==='modal3')$('modal3').hidden=true});
 const GLOGO='<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
 const gBtn=(attr,label)=>`<button class="gbtn" ${attr}>${GLOGO}<span>${label}</span></button>`;
 function renderAcct(){const p=$('acct');if(!p)return;let h='';
  if(calDriver==='claude'){h=`<div class="ah"><b>${esc(viewer.name||'Signed in')}</b><small>Calendar comes from Claude's Google Calendar connector.</small></div>`}
+ else if(calDriver==='ics'){
+  if(planUser)h+=`<div class="ah ah-me"><span>${esc(initials(planUser))}</span><div><b>${esc(planUser)}</b><small>Signed in to Planify</small></div></div>`;
+  if(cal.state==='ok'&&icsUrl)h+=`<div class="astat"><i></i>Google Calendar connected${cal.at?' · synced '+hhmm(new Date(cal.at)):''}</div><div class="arow"><button class="aout" data-acct="ics">Change calendar</button><button class="aout" data-acct="icsoff">Disconnect</button></div>`;
+  else if(cal.state==='loading')h+=`<div class="ah"><small>Connecting to Google Calendar…</small></div>`;
+  else if(icsUrl)h+=`<div class="ah"><b>Google Calendar</b><small>${esc(cal.warn||'Couldn\'t load your calendar.')}</small></div><div class="arow"><button class="aout" data-acct="icsretry">Try again</button><button class="aout" data-acct="ics">Change calendar</button></div>`;
+  else h+=`<div class="ah">${planUser?'':'<b>Google Calendar</b>'}<small>Connect your Google Calendar to see your events in Next up and on the Calendar page.</small></div>${gBtn('data-acct="ics"','Connect Google Calendar')}`}
  else if(!gClientId){h=`<div class="ah"><b>Sign in</b><small>Google sign-in isn't set up for this site yet.</small></div>`}
  else if(gAccount&&cal.state==='ok'){const av=gAccount.avatar?`<img src="${esc(gAccount.avatar)}" alt="" referrerpolicy="no-referrer">`:`<span>${esc(initials(gAccount.name||gAccount.email))}</span>`;
   h=`<div class="ah ah-me">${av}<div><b>${esc(gAccount.name||gAccount.email)}</b>${gAccount.name&&gAccount.email?`<small>${esc(gAccount.email)}</small>`:''}</div></div>
@@ -817,9 +942,11 @@ function renderAcct(){const p=$('acct');if(!p)return;let h='';
  else h=`<div class="ah"><b>Sign in</b><small>Use your Google account. Your calendar shows up in Next up and on the Calendar page.</small></div>${gBtn('data-acct="in"','Sign in with Google')}`;
  p.innerHTML=h}
 $('meBtn').addEventListener('click',e=>{e.stopPropagation();renderAcct();$('notes').hidden=true;$('acct').hidden=!$('acct').hidden});
-$('acct').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-acct]');if(!b)return;$('acct').hidden=true;b.dataset.acct==='in'?connectGoogle():disconnectGoogle()});
+$('acct').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-acct]');if(!b)return;$('acct').hidden=true;
+ ({in:connectGoogle,out:disconnectGoogle,ics:openIcs,icsoff:icsDisconnect,icsretry:icsLoad})[b.dataset.acct]()});
 document.addEventListener('click',()=>{$('acct').hidden=true});
-async function connectCal(){if(calDriver==='google'||!calMcp)return connectGoogle();cal.state='loading';renderNext();
+async function connectCal(){if(calDriver==='ics')return cal.state==='error'&&icsUrl?icsLoad():openIcs();
+ if(calDriver==='google'||!calMcp)return connectGoogle();cal.state='loading';renderNext();
  try{let r;try{r=await calMcp.callTool(GCAL,GTOOL,calInput)}catch(err){if(err&&err.code==='tool_error'&&!calSchema){calInput=await buildCalInput();r=await calMcp.callTool(GCAL,GTOOL,calInput)}else throw err}
   cal.events=normEvents(r.payload);calName(r.payload);cal.at=Date.now();cal.state='ok';cal.warn='';renderNext();if(!calSchema){calInput=await buildCalInput()}watchCal()}catch(err){calFail(err)}}
 let viewer={name:'',avatar:''};
@@ -927,6 +1054,7 @@ try{const v=JSON.parse(localStorage.getItem('planify-calshow')||'null');if(v)cal
 function gridRange(){const f=new Date(calM),off=(f.getDay()+6)%7;f.setDate(1-off);f.setHours(0,0,0,0);const b=new Date(f);b.setDate(b.getDate()+42);return [f,b]}
 async function loadCalMonth(){if(!calShow.gcal||cal.state!=='ok')return;
  if(calDriver==='google')return loadGoogleMonth();
+ if(calDriver==='ics')return icsMonth();
  if(!calMcp)return;
  const [f,b]=gridRange(),k=iso(f);const c=calMonths[k];if(c&&(c.state==='loading'||Date.now()-c.at<(c.state==='ok'?300000:60000)))return;
  calMonths[k]={state:'loading',events:c?c.events:[],at:0};
@@ -945,7 +1073,7 @@ function renderCal(){
  let note='';
  if(calShow.gcal){if(cal.state==='ok')note=mk&&mk.state==='loading'?'Loading Google Calendar…':mk&&mk.state==='error'?'Showing next two weeks only · couldn\'t load this month':(calDriver==='google'&&gAccount?'Google Calendar synced · '+esc(gAccount.email||gAccount.name):'Google Calendar synced');
   else if(cal.state==='loading')note='Loading Google Calendar…';
-  else if(cal.state==='approval')note=calDriver==='google'?'Sign in to see your Google Calendar '+gBtn('data-calconnect','Sign in with Google'):'Allow this page to read your Google Calendar <button data-calconnect>Connect</button>';
+  else if(cal.state==='approval')note=calDriver==='ics'?'See your Google Calendar here '+gBtn('data-calconnect','Connect Google Calendar'):calDriver==='google'?'Sign in to see your Google Calendar '+gBtn('data-calconnect','Sign in with Google'):'Allow this page to read your Google Calendar <button data-calconnect>Connect</button>';
   else if(cal.state==='error')note='Couldn\'t load Google Calendar'+(cal.warn?' · '+esc(cal.warn):'')+' <button data-calconnect>Retry</button>';
   else if(cal.state==='notconnected')note=calDriver==='google'?'Google Calendar isn\'t set up for this site yet':'Google Calendar isn\'t connected · add it in claude.ai Settings → Connectors';
   else if(cal.state==='reauth')note=calDriver==='google'?'Your Google session ended '+gBtn('data-calconnect','Sign in again'):'Google Calendar needs reconnecting in claude.ai Settings → Connectors';
@@ -1168,7 +1296,7 @@ document.querySelector('#form .seg').addEventListener('click',e=>{const b=e.targ
 $('newBtn').onclick=()=>openM('task');
 $('mCancel').onclick=()=>$('modal').hidden=true;
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').hidden=true});
-addEventListener('keydown',e=>{if(e.key==='Escape'){$('modal').hidden=true;$('modal2').hidden=true;$('notes').hidden=true;$('acct').hidden=true}
+addEventListener('keydown',e=>{if(e.key==='Escape'){$('modal').hidden=true;$('modal2').hidden=true;$('notes').hidden=true;$('acct').hidden=true;$('modal3').hidden=true}
  if(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
 $('form').addEventListener('submit',e=>{e.preventDefault();const t=$('fTitle').value.trim();if(!t)return;snap();
  const id=Date.now(),who=$('fWho').value,tyv=$('fType').value;

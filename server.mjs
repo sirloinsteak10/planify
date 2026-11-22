@@ -32,6 +32,22 @@ createServer(async (req, res) => {
     return;
   }
 
+  const ics = /^\/gcal-ics\/([A-Za-z0-9%._@+-]+\/(?:private-[0-9a-f]+|public)\/basic\.ics)$/i.exec(req.url || "");
+  if (ics) {
+    try {
+      const upstream = await fetch(`https://calendar.google.com/calendar/ical/${ics[1]}`, { redirect: "error" });
+      res.writeHead(upstream.status, {
+        "content-type": upstream.headers.get("content-type") || "text/calendar; charset=utf-8",
+        "cache-control": "no-store",
+      });
+      res.end(Buffer.from(await upstream.arrayBuffer()));
+    } catch {
+      res.writeHead(502);
+      res.end();
+    }
+    return;
+  }
+
   let pathname;
   try {
     pathname = decodeURIComponent(url.pathname);
