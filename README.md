@@ -28,7 +28,9 @@ The profile button in the top bar signs in with Google. Signing in also connects
 3. Add this site's origin, including the scheme and port, under Authorized JavaScript origins.
 4. Add the site's page address, for example `https://planify.example/`, under Authorized redirect URIs. Locally that is `http://127.0.0.1:8765/`.
 5. If the consent screen is in testing, add each Google account that will sign in as a test user.
-6. Set that client ID as `GOOGLE_CLIENT_ID`. Planify does not use a client secret.
+6. Give Planify that client ID. Planify does not use a client secret.
+   - On planify.lunabeachclubbali.com, which nginx serves as a static page, pass it to the deploy script once: `sudo GOOGLE_CLIENT_ID=<id> bash deploy/planify-deploy.sh`. The script writes it into the deployed `index.html` and keeps it on later deploys.
+   - With `node server.mjs`, or on Cursor hosting, set it as the `GOOGLE_CLIENT_ID` environment variable.
 
 Planify asks Google for read-only access to calendar events, plus the account's name, email and photo. The access token stays in the browser tab. Until a client ID is set, Next up keeps its built-in day.
 

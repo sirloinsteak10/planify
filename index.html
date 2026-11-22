@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google-client-id" content="">
 <title>Planify - Project and Finance Planner for Luna Beach Club</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -739,7 +740,8 @@ function paintViewer(){const b=$('meBtn');if(!b)return;b.replaceChildren();
  b.classList.toggle('out',!viewer.name);
  b.setAttribute('aria-label',viewer.name?'Your account: '+viewer.name:'Sign in');
  b.title=viewer.name?'Signed in as '+viewer.name:'Sign in with Google'}
-async function loadClientId(){try{const r=await fetch('/api/calendar-config',{cache:'no-store'});if(!r.ok)return '';const j=await r.json();return usableClientId(j&&j.googleClientId)}catch(e){return ''}}
+async function loadClientId(){const m=document.querySelector('meta[name="google-client-id"]'),own=usableClientId(m&&m.content);if(own)return own;
+ try{const r=await fetch('/api/calendar-config',{cache:'no-store'});if(!r.ok||!/json/.test(r.headers.get('content-type')||''))return '';const j=await r.json();return usableClientId(j&&j.googleClientId)}catch(e){return ''}}
 function googleRedirect(silent){if(!gClientId)return;
  const st=crypto.getRandomValues(new Uint32Array(4)).join('-');
  try{sessionStorage.setItem(GSTATE,st);sessionStorage.setItem(GVIEW,location.hash||'');if(silent)sessionStorage.setItem(GTRY,String(Date.now()))}catch(e){}
