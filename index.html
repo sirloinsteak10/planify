@@ -642,7 +642,7 @@ function whenLabel(i){const now=refNow();
  return i.t.toLocaleDateString('en-GB',{weekday:'long'})+' · '+hhmm(i.t)}
 function renderNext(){const items=nuItems(),feat=items.find(i=>!i.overdue&&!i.allDay)||items.find(i=>!i.overdue)||items[0],rest=items.filter(i=>i!==feat).slice(0,3),now=refNow();
  const calLine=cal.state==='notconnected'&&calDriver==='google'
-  ?'Add a Google OAuth client ID named GOOGLE_CLIENT_ID. Enable the Calendar API and allow this site as a JavaScript origin.'
+  ?'Google Calendar isn\'t set up for this site yet.'
   :({ok:`Google Calendar synced${cal.at?' '+hhmm(new Date(cal.at)):''}${cal.warn?' · '+esc(cal.warn):''}`,loading:'Loading Google Calendar…',
   notconnected:'Google Calendar isn\'t connected. Add it in claude.ai Settings → Connectors, then reload.',reauth:'Google Calendar needs reconnecting'+(calDriver==='google'?'.':' in claude.ai Settings → Connectors.'),
   blocked:'Your organisation blocks Google Calendar for this page.',unavailable:'Calendar sync works when this page is open in Claude.',approval:'Allow this page to read your Google Calendar to see your events here.',
@@ -900,7 +900,7 @@ function renderCal(){
   else if(cal.state==='loading')note='Loading Google Calendar…';
   else if(cal.state==='approval')note='Allow this page to read your Google Calendar <button data-calconnect>Connect</button>';
   else if(cal.state==='error')note='Couldn\'t load Google Calendar'+(cal.warn?' · '+esc(cal.warn):'')+' <button data-calconnect>Retry</button>';
-  else if(cal.state==='notconnected')note=calDriver==='google'?'Add a Google OAuth client ID named GOOGLE_CLIENT_ID. Enable the Calendar API and allow this site as a JavaScript origin.':'Google Calendar isn\'t connected · add it in claude.ai Settings → Connectors';
+  else if(cal.state==='notconnected')note=calDriver==='google'?'Google Calendar isn\'t set up for this site yet':'Google Calendar isn\'t connected · add it in claude.ai Settings → Connectors';
   else if(cal.state==='reauth')note=calDriver==='google'?'Google Calendar needs reconnecting <button data-calconnect>Connect</button>':'Google Calendar needs reconnecting in claude.ai Settings → Connectors';
   else if(cal.state==='unavailable')note='Google Calendar events show when this page is open in Claude';}
  $('calNote').innerHTML=note;
