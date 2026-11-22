@@ -19,17 +19,18 @@ node server.mjs
 
 Then open http://127.0.0.1:8765. Data is saved in the browser's local storage.
 
-## Google Calendar
+## Sign in with Google
 
-Next up and the Calendar page read the signed-in person's primary Google Calendar.
+The profile button in the top bar signs in with Google. Signing in also connects that account's primary Google Calendar to Next up and the Calendar page, so there is no separate connect step. On later visits Planify signs back in on its own, and it renews access when the hour-long Google token runs out. Sign out in the same menu stops this.
 
 1. In Google Cloud, enable the Google Calendar API.
 2. Create an OAuth client of type Web application.
 3. Add this site's origin, including the scheme and port, under Authorized JavaScript origins.
-4. If the consent screen is in testing, add the Google account as a test user.
-5. Set that client ID as `GOOGLE_CLIENT_ID`. Planify does not use a client secret.
+4. Add the site's page address, for example `https://planify.example/`, under Authorized redirect URIs. Locally that is `http://127.0.0.1:8765/`.
+5. If the consent screen is in testing, add each Google account that will sign in as a test user.
+6. Set that client ID as `GOOGLE_CLIENT_ID`. Planify does not use a client secret.
 
-Connect asks Google for read-only access to calendar events, plus the account's name and photo. The access token stays in the browser. Until a client ID is set, Next up keeps its built-in day.
+Planify asks Google for read-only access to calendar events, plus the account's name, email and photo. The access token stays in the browser tab. Until a client ID is set, Next up keeps its built-in day.
 
 When the page is opened as a Claude artifact, it still uses Claude's Google Calendar connector.
 
