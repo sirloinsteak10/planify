@@ -215,6 +215,10 @@ a.nb{display:inline-flex;align-items:center;text-decoration:none}
 .day.out{opacity:.4}.day.today{box-shadow:0 0 0 2px var(--ink)}
 .day .d{font-weight:700;margin-bottom:4px}
 .day a.ev{display:block;text-decoration:none}.day .ev.pdue{background:#f2c94c;color:#1a1a12}.day .ev.pdue.late{background:#d6402f;color:#fff}.day .ev.pstart{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.day .ev.pspan{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);border-radius:4px;font-size:12px}.day .ev.pspan.thin{height:6px;padding:0;margin:4px 0 6px;font-size:0}
+.day .ev.gcal{background:#e8f0fe;color:#174ea6;border-radius:6px}.day .ev.gcal b{font-weight:600;margin-right:4px}
+.day .more{font-size:12px;color:var(--mute);padding:0 4px}
+.calbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.calbar .seg button.on{background:var(--card2)}.calbar .note{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:8px}.calbar .note button{border:0;background:var(--ink);color:var(--card);border-radius:999px;padding:4px 12px;font-size:13px}
 .day .ev{border-radius:999px;padding:1px 8px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--blk);color:var(--blkInk)}
 /* team */
 .team{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
@@ -337,6 +341,22 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
 .icb:hover{background:var(--card)}
 @media(max-width:1100px){.pks4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.ptitle{width:100%}.ptool .psearch{max-width:none}}
+
+/* compact project cards */
+.pgrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.pc{padding:18px 18px 14px;border-radius:18px;gap:0;background:var(--card2);box-shadow:0 0 0 1px var(--line)}
+.pc .pt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.pc .code{font-size:12.5px;font-weight:600;letter-spacing:.03em}
+.pc .dueF{font-size:13px;font-weight:600;color:var(--mute);gap:0}
+.pc .dueF.soon{color:#b7791f}.pc .dueF.late{color:#c0392b}
+.pc h3{font-size:17px;font-weight:600;line-height:1.3;margin:0 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pc .cl{font-size:13.5px;color:var(--mute);margin:0 0 12px}
+.pprog{height:6px;border-radius:6px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}
+.pprog i{display:block;height:100%;border-radius:6px;background:var(--ink)}.pprog i.ok{background:#3fb950}
+.psub{font-size:13px;color:var(--mute);margin:6px 0 12px}
+.pf{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.psel{border:0;border-radius:999px;background:var(--card);height:34px;padding:0 12px;font:600 13.5px Outfit;color:var(--ink);max-width:60%}
+.plk{display:flex;gap:10px}.plk a{font-size:13px;font-weight:600;color:var(--mute);text-decoration:none}.plk a:hover{color:var(--ink)}
 /* tables */
 .tw{overflow-x:auto;margin:0 -6px}
 .tbl{width:100%;border-collapse:collapse;font-size:15px}
@@ -445,8 +465,9 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
  </section>
 
  <section id="v-calendar" hidden>
-  <div class="head"><div><h1 id="calTitle">Calendar</h1><p>Project starts (▸) and due dates (⚑), plus task due dates.</p></div>
+  <div class="head"><div><h1 id="calTitle">Calendar</h1><p>Project timelines (▸ start, ⚑ due), Google Calendar events and task due dates.</p></div>
    <div class="headR"><button class="ib" id="calPrev" aria-label="Previous month"><svg class="i" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><button class="btn light" id="calNow">This month</button><button class="ib" id="calNext" aria-label="Next month"><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div></div>
+  <div class="calbar"><div class="seg" id="calSeg" role="group" aria-label="Show on calendar"><button class="on" data-cs="proj" aria-pressed="true">Project timeline</button><button class="on" data-cs="gcal" aria-pressed="true">Google Calendar</button><button class="on" data-cs="task" aria-pressed="true">Tasks</button></div><div class="note" id="calNote"></div></div>
   <div class="card"><div class="cal" id="cal"></div></div>
  </section>
 
@@ -672,10 +693,10 @@ function calFail(err){const c=err&&err.code;
  else if(c==='not_granted'||c==='capability_disabled'||c==='capability_removed'){cal.state='unavailable';cal.events=[]}
  else if(cal.state==='ok'&&cal.events.length)cal.warn='last sync failed';
  else{cal.state='error';cal.warn=(err&&err.code==='tool_error'&&err.message)?String(err.message).slice(0,80):''}
- renderNext()}
+ renderNext();renderCal()}
 const locISO=d=>iso(d)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':00';
 function calRange(){const a=new Date();a.setHours(0,0,0,0);const b=new Date(a);b.setDate(b.getDate()+15);return [locISO(a),locISO(b)]}
-async function buildCalInput(){const [a,b]=calRange();let input={startTime:a,endTime:b,pageSize:100,orderBy:'startTime'};
+async function buildCalInput(ra){const [a,b]=ra||calRange();let input={startTime:a,endTime:b,pageSize:100,orderBy:'startTime'};
  try{const d=await calMcp.describeTool(GCAL,GTOOL),sch=d.inputSchema||{},p=sch.properties||{},req=sch.required||[];let keys=Object.keys(p);
   const km=keys.find(k=>/max_?results|limit|page_?size/i.test(k));keys=keys.filter(k=>k!==km);
   const f=re=>keys.find(k=>re.test(k));const kmin=f(/^(time_?min|start(_?time|_?date)?|from|after)$/i)||f(/min|start|from|after/i),kmax=f(/^(time_?max|end(_?time|_?date)?|to|until|before)$/i)||f(/max|end|until|before/i);
@@ -684,7 +705,7 @@ async function buildCalInput(){const [a,b]=calRange();let input={startTime:a,end
   const ks=f(/single_?events/i);if(ks&&(p[ks]||{}).type==='boolean')input[ks]=true;calSchema=true}catch(err){}
  return input}
 function watchCal(){if(calUnsub){calUnsub();calUnsub=null}
- calUnsub=calMcp.watchTool(GCAL,GTOOL,calInput,ev=>{if(ev.type==='data'){cal.events=normEvents(ev.result.payload);calName(ev.result.payload);cal.at=(ev.result.cache&&ev.result.cache.storedAt)||Date.now();cal.state='ok';cal.warn='';renderNext()}else calFail(ev.error)},{cache:{staleTime:120000,gcTime:3600000},refetchInterval:300000})}
+ calUnsub=calMcp.watchTool(GCAL,GTOOL,calInput,ev=>{if(ev.type==='data'){cal.events=normEvents(ev.result.payload);calName(ev.result.payload);cal.at=(ev.result.cache&&ev.result.cache.storedAt)||Date.now();cal.state='ok';cal.warn='';renderNext();renderCal()}else calFail(ev.error)},{cache:{staleTime:120000,gcTime:3600000},refetchInterval:300000})}
 async function connectCal(){if(!calMcp)return;cal.state='loading';renderNext();
  try{let r;try{r=await calMcp.callTool(GCAL,GTOOL,calInput)}catch(err){if(err&&err.code==='tool_error'&&!calSchema){calInput=await buildCalInput();r=await calMcp.callTool(GCAL,GTOOL,calInput)}else throw err}
   cal.events=normEvents(r.payload);calName(r.payload);cal.at=Date.now();cal.state='ok';cal.warn='';renderNext();if(!calSchema){calInput=await buildCalInput()}watchCal()}catch(err){calFail(err)}}
@@ -791,14 +812,53 @@ $('board').addEventListener('submit',e=>{if(e.target.id!=='colForm')return;e.pre
  if(COLS().some(c=>c[1].toLowerCase()===n.toLowerCase())){toast('That status already exists');return}
  snap();const k='c'+Date.now();const di=S.cols.findIndex(c=>c[0]==='done');S.cols.splice(di<0?S.cols.length:di,0,[k,n,1]);addingCol=false;save();renderAll();toast(`Status “${n}” added`)});
 
+let calShow={proj:1,gcal:1,task:1};const calMonths={};
+try{const v=JSON.parse(localStorage.getItem('planify-calshow')||'null');if(v)calShow=Object.assign(calShow,v)}catch(e){}
+function gridRange(){const f=new Date(calM),off=(f.getDay()+6)%7;f.setDate(1-off);f.setHours(0,0,0,0);const b=new Date(f);b.setDate(b.getDate()+42);return [f,b]}
+async function loadCalMonth(){if(!calMcp||!calShow.gcal||cal.state!=='ok')return;
+ const [f,b]=gridRange(),k=iso(f);const c=calMonths[k];if(c&&(c.state==='loading'||Date.now()-c.at<(c.state==='ok'?300000:60000)))return;
+ calMonths[k]={state:'loading',events:c?c.events:[],at:0};
+ try{const ra=[locISO(f),locISO(b)];let inp=calSchema?await buildCalInput(ra):{startTime:ra[0],endTime:ra[1],pageSize:250,orderBy:'startTime'};
+  const km=Object.keys(inp).find(x=>/max_?results|limit|page_?size/i.test(x));if(km)inp[km]=250;
+  let r;try{r=await calMcp.callTool(GCAL,GTOOL,inp)}catch(err){if(err&&err.code==='tool_error'&&!calSchema){inp=await buildCalInput(ra);r=await calMcp.callTool(GCAL,GTOOL,inp)}else throw err}
+  calMonths[k]={state:'ok',events:normEvents(r.payload),at:Date.now()}}
+ catch(err){calMonths[k]={state:'error',events:c?c.events:[],at:Date.now()}}
+ if(iso(gridRange()[0])===k)renderCal()}
+function calEventsFor(dk){const [f]=gridRange(),m=calMonths[iso(f)];const src=m&&m.events.length?m.events:(cal.state==='ok'?cal.events:[]);
+ return src.filter(e=>{if(e.allDay){const s=iso(e.start),en=iso(e.end);return dk>=s&&(dk<en||(s===en&&dk===s))}return iso(e.start)===dk}).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0)||a.start-b.start)}
 function renderCal(){
  $('calTitle').textContent=calM.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
- const f=new Date(calM),off=(f.getDay()+6)%7;f.setDate(1-off);
+ document.querySelectorAll('#calSeg [data-cs]').forEach(b=>{const on=!!calShow[b.dataset.cs];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+ const [f]=gridRange(),mk=calMonths[iso(f)];
+ let note='';
+ if(calShow.gcal){if(cal.state==='ok')note=mk&&mk.state==='loading'?'Loading Google Calendar…':mk&&mk.state==='error'?'Showing next two weeks only · couldn\'t load this month':'Google Calendar synced';
+  else if(cal.state==='loading')note='Loading Google Calendar…';
+  else if(cal.state==='approval')note='Allow this page to read your Google Calendar <button data-calconnect>Connect</button>';
+  else if(cal.state==='error')note='Couldn\'t load Google Calendar <button data-calconnect>Retry</button>';
+  else if(cal.state==='notconnected')note='Google Calendar isn\'t connected · add it in claude.ai Settings → Connectors';
+  else if(cal.state==='reauth')note='Google Calendar needs reconnecting in claude.ai Settings → Connectors';
+  else if(cal.state==='unavailable')note='Google Calendar events show when this page is open in Claude';}
+ $('calNote').innerHTML=note;
  let h=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dn">${d}</div>`).join('');
- for(let i=0;i<42;i++){const d=new Date(f);d.setDate(f.getDate()+i);const k=iso(d),ev=S.tasks.filter(t=>t.due===k&&match(t.t)),pe=S.projects.filter(p=>p.e===k&&match(p.n)),ps2=S.projects.filter(p=>p.s===k&&match(p.n));
-  h+=`<div class="day${d.getMonth()!==calM.getMonth()?' out':''}${k===iso(today)?' today':''}"><div class="d">${d.getDate()}</div>${pe.map(p=>`<a class="ev pdue${p.p<100&&k<iso(today)?' late':''}" href="#projects" title="${esc(p.n)} due · ${esc(p.ns||p.p+'%')}">⚑ ${esc(p.n)}</a>`).join('')}${ps2.map(p=>`<a class="ev pstart" href="#projects" title="${esc(p.n)} starts">▸ ${esc(p.n)}</a>`).join('')}${ev.map(t=>`<div class="ev" title="${esc(t.t)}">${esc(t.t)}</div>`).join('')}</div>`}
+ const t0=iso(today);
+ for(let i=0;i<42;i++){const d=new Date(f);d.setDate(f.getDate()+i);const k=iso(d);
+  const ev=calShow.task?S.tasks.filter(t=>t.due===k&&match(t.t)):[];
+  const P=calShow.proj?S.projects.filter(p=>match(p.n)):[];
+  const pe=P.filter(p=>p.e===k),ps2=P.filter(p=>p.s===k&&p.e!==k),pm=P.filter(p=>p.s&&p.e&&p.s<k&&k<p.e);
+  const ge=calShow.gcal?calEventsFor(k):[];
+  const items=[...pe.map(p=>`<a class="ev pdue${p.p<100&&k<t0?' late':''}" href="#projects" title="${esc(p.n)} due · ${esc(p.ns||p.p+'%')}">⚑ ${esc(p.n)}</a>`),
+   ...ps2.map(p=>`<a class="ev pstart" href="#projects" title="${esc(p.n)} starts · due ${fmtD(p.e)}">▸ ${esc(p.n)}</a>`),
+   ...pm.map(p=>{const lab=i%7===0||i===0;return `<a class="ev pspan${lab?'':' thin'}" href="#projects" title="${esc(p.n)} · ${fmtD(p.s)} → ${fmtD(p.e)}">${lab?'… '+esc(p.n):''}</a>`}),
+   ...ge.map(e=>{const tt=e.allDay?'':hhmm(e.start);const inner=`${tt?`<b>${tt}</b>`:''}${esc(e.title)}`;const ti=esc(e.title+(tt?' · '+tt+'–'+hhmm(e.end):' · All day')+(e.loc?' · '+e.loc:''));
+    return e.url?`<a class="ev gcal" href="${esc(e.url)}" target="_blank" rel="noopener" title="${ti}">${inner}</a>`:`<div class="ev gcal" title="${ti}">${inner}</div>`}),
+   ...ev.map(t=>`<div class="ev" title="${esc(t.t)}">${esc(t.t)}</div>`)];
+  const MAX=6,shown=items.length>MAX?items.slice(0,MAX-1):items;
+  h+=`<div class="day${d.getMonth()!==calM.getMonth()?' out':''}${k===t0?' today':''}"><div class="d">${d.getDate()}</div>${shown.join('')}${items.length>shown.length?`<div class="more">+${items.length-shown.length} more</div>`:''}</div>`}
  $('cal').innerHTML=h;
+ loadCalMonth();
 }
+$('calSeg').addEventListener('click',e=>{const b=e.target.closest('[data-cs]');if(!b)return;calShow[b.dataset.cs]=calShow[b.dataset.cs]?0:1;try{localStorage.setItem('planify-calshow',JSON.stringify(calShow))}catch(err){}renderCal()});
+$('calNote').addEventListener('click',e=>{if(e.target.closest('[data-calconnect]'))connectCal()});
 const STAGES=['Brief','Concept','Developed','Technical','On site','Handover'],NSTAT=['Not started','In progress','Done'];
 const cats=()=>[...new Set(['IT',...S.projects.map(p=>p.cat)])];
 let pCat='All',pQuery='',pSort='due';
@@ -814,21 +874,26 @@ function renderProjects(){
  ps.sort(sorts[pSort]);
  const darkId=[...S.projects].filter(p=>p.p<100).sort(sorts.due)[0]?.id;
  const C=2*Math.PI*36;
- $('pgrid').innerHTML=ps.map(p=>{const diff=p.p-p.fu,left=dd(p.e,iso(today)),done=p.p>=100;
-  const dueT=done?(p.ns?'Done':'Delivered'):left<0?`${-left}d overdue`:left===0?'Due today':left<=7?`In ${left} day${left===1?'':'s'}`:fmtD(p.e);
-  return `<article class="pc${p.id===darkId?' dark':''}" data-id="${p.id}">
-  <div class="r1"><span class="code">${esc(p.code)}</span><span class="cat">${esc(p.cat)}</span></div>
-  <div><h3>${esc(p.n)}</h3><div class="cl">${esc(p.c)}${p.area?' · '+esc(p.area):''}</div></div>
-  <div class="r2"><div class="ring"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="7"/><circle cx="42" cy="42" r="36" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C*p.p/100} ${C}"/></svg><b>${p.p}</b></div>
-   ${p.ns?`<div class="stg"><small>${fmtD(p.s)} → ${fmtD(p.e)}</small><label class="pns"><select data-pns="${p.id}" aria-label="Status of ${esc(p.n)}">${NSTAT.map(s=>`<option${s===p.ns?' selected':''}>${s}</option>`).join('')}</select></label><small>${p.ns==='In progress'?'Ring shows time elapsed':p.ns==='Done'?'Completed':'Not started yet'}</small></div></div>`:`<div class="stg"><small>Stage ${p.st} of 6</small><b>${STAGES[p.st-1]}</b><div class="dots">${STAGES.map((s,i)=>`<button class="${i+1<p.st?'':i+1===p.st?'cur':'fut'}" data-st="${i+1}" title="Set stage: ${s}" aria-label="Set stage ${i+1}, ${s}"><i></i></button>`).join('')}</div></div></div>`}
-  ${p.ns&&!p.fee?`<div class="plinks">${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener">Open in Notion ↗</a>`:''}${p.link?`<a href="${esc(p.link)}" target="_blank" rel="noopener">Open app ↗</a>`:''}</div>`:`<div class="fee"><div class="t"><span>Fee used</span><b>${p.fu}%</b></div><div class="bar"><i class="${diff<0?'warn':''}" style="width:${Math.min(100,p.fu)}%"></i></div><small>${diff===0?'On track with the fee':Math.abs(diff)+'% '+(diff>0?'ahead of':'behind')+' the fee'} · ${eur(p.fee)}</small></div>`}
-  <div class="r3"><div class="stack">${p.team.map(id=>`<span class="av" title="${esc(mem(id).n)}">${ini(mem(id).n)}</span>`).join('')}</div><span class="dueF${!done&&left<0?' late':''}"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>${dueT}</span></div>
+ const yr=String(today.getFullYear()),fdy=s=>s.slice(0,4)===yr?fmtD(s):pd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+ $('pgrid').innerHTML=ps.map(p=>{const left=dd(p.e,iso(today)),done=p.p>=100;
+  const dueT=done?'Done':left<0?`${-left}d overdue`:left===0?'Due today':left<=7?`Due in ${left}d`:'Due '+fmtD(p.e);
+  const sub=p.ns?(p.ns==='In progress'?`${p.p}% of time elapsed`:p.ns==='Done'?'Completed':`${dd(p.e,p.s)+1} days planned`):`Stage ${p.st} of 6 · ${STAGES[p.st-1]} · ${p.p}%`;
+  const ctl=p.ns?`<select class="psel" data-pns="${p.id}" aria-label="Status of ${esc(p.n)}">${NSTAT.map(s=>`<option${s===p.ns?' selected':''}>${s}</option>`).join('')}</select>`
+   :`<select class="psel" data-pst="${p.id}" aria-label="Stage of ${esc(p.n)}">${STAGES.map((s,i)=>`<option value="${i+1}"${i+1===p.st?' selected':''}>${s}</option>`).join('')}</select>`;
+  return `<article class="pc" data-id="${p.id}">
+  <div class="pt"><span class="code">${esc(p.code)}</span><span class="dueF${!done&&left<0?' late':left<=7&&!done?' soon':''}">${dueT}</span></div>
+  <h3>${esc(p.n)}</h3>
+  <div class="cl">${fdy(p.s)} → ${fdy(p.e)}${p.c&&!p.ns?' · '+esc(p.c):''}</div>
+  <div class="pprog"><i class="${done?'ok':''}" style="width:${p.p}%"></i></div>
+  <div class="psub">${esc(sub)}${p.fee?` · fee ${p.fu}% used`:''}</div>
+  <div class="pf">${ctl}<span class="plk">${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener">Notion ↗</a>`:''}${p.link?`<a href="${esc(p.link)}" target="_blank" rel="noopener">App ↗</a>`:''}</span></div>
   </article>`}).join('')||(S.projects.length?'<div class="empty">No projects match</div>':'<div class="empty">No projects yet. Use <b>New project</b> to add your first one.</div>');
 }
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(b){pCat=b.dataset.cat;renderProjects()}});
 $('pq').addEventListener('input',e=>{pQuery=e.target.value.trim().toLowerCase();renderProjects()});
 $('psort').addEventListener('change',e=>{pSort=e.target.value;renderProjects()});
-$('pgrid').addEventListener('change',e=>{const s=e.target.closest('[data-pns]');if(!s)return;const p=S.projects.find(x=>x.id==s.dataset.pns);snap();p.ns=s.value;save();renderAll();toast(`${p.n}: ${p.ns}`)});
+$('pgrid').addEventListener('change',e=>{const g=e.target.closest('[data-pst]');if(g){const p=S.projects.find(x=>x.id==g.dataset.pst);snap();p.st=+g.value;save();renderAll();toast(`${p.n}: ${STAGES[p.st-1]}`);return}
+ const s=e.target.closest('[data-pns]');if(!s)return;const p=S.projects.find(x=>x.id==s.dataset.pns);snap();p.ns=s.value;save();renderAll();toast(`${p.n}: ${p.ns}`)});
 $('pgrid').addEventListener('click',e=>{const d=e.target.closest('[data-st]');if(!d)return;const p=S.projects.find(x=>x.id==d.closest('.pc').dataset.id);snap();p.st=+d.dataset.st;if(p.st===6&&p.p<90)p.p=90;save();renderAll();toast(`${p.n}: ${STAGES[p.st-1]}`)});
 $('pCopy').addEventListener('click',async()=>{const rows=[['Code','Project','Client','Category','Stage','Progress %','Fee','Fee used %','Due'],...S.projects.map(p=>[p.code,p.n,p.c,p.cat,STAGES[p.st-1],p.p,p.fee,p.fu,p.e])];
  const csv=rows.map(r=>r.map(v=>/[",]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\n');
