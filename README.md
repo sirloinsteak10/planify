@@ -13,8 +13,24 @@ Project and finance planner for Luna Beach Club, built as a single-page web app 
 
 ## Running it
 
-Open `index.html` in a browser. Data is saved in the browser's local storage.
+```bash
+node server.mjs
+```
 
-Google Calendar and the signed-in user's name and photo only work when the page is opened as a Claude artifact; elsewhere the app falls back to its built-in data.
+Then open http://127.0.0.1:8765. Data is saved in the browser's local storage.
+
+## Google Calendar
+
+Next up and the Calendar page read the signed-in person's primary Google Calendar.
+
+1. In Google Cloud, enable the Google Calendar API.
+2. Create an OAuth client of type Web application.
+3. Add this site's origin, including the scheme and port, under Authorized JavaScript origins.
+4. If the consent screen is in testing, add the Google account as a test user.
+5. Set that client ID as `GOOGLE_CLIENT_ID`. Planify does not use a client secret.
+
+Connect asks Google for read-only access to calendar events, plus the account's name and photo. The access token stays in the browser. Until a client ID is set, Next up keeps its built-in day.
+
+When the page is opened as a Claude artifact, it still uses Claude's Google Calendar connector.
 
 Tasks and projects were copied once from the Notion databases "IT Internal Brief 2026" and "IT Big Picture 2026".
