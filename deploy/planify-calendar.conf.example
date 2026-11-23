@@ -1,0 +1,17 @@
+# Copy to /etc/nginx/snippets/planify-calendar.conf on the server and fill in
+# the secret iCal address. Never commit the real address to this repo.
+#
+# Google Calendar -> Settings -> (your calendar) -> Integrate calendar ->
+# "Secret address in iCal format". It looks like:
+#   https://calendar.google.com/calendar/ical/<you>%40<domain>/private-<key>/basic.ics
+#
+# Planify loads it from /calendar.ics on the same site and refreshes every 5 minutes.
+
+location = /calendar.ics {
+    proxy_pass https://calendar.google.com/calendar/ical/REPLACE_WITH_CALENDAR_ID/private-REPLACE_WITH_KEY/basic.ics;
+    proxy_set_header Host calendar.google.com;
+    proxy_ssl_server_name on;
+    proxy_hide_header Set-Cookie;
+    add_header Cache-Control "no-store";
+    add_header Content-Type "text/calendar; charset=utf-8";
+}

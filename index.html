@@ -627,7 +627,7 @@ function normEvents(pl){let a=Array.isArray(pl)?pl:(pl&&(pl.events||pl.items||pl
   return {title:e.summary||e.title||e.name||'(No title)',start:s,end:f,allDay,loc:e.location?String(e.location).trim():'',people,join,url:e.htmlLink||e.html_link||e.url||e.link||''}}).filter(Boolean)}
 function nuItems(){const now=refNow(),out=[],horizon=14;
  if(cal.state==='ok')cal.events.forEach(e=>{if(e.end>now&&dd(iso(e.start),iso(today))<=horizon)out.push({src:'cal',t:e.start,end:e.end,allDay:e.allDay,title:e.title,sub:e.loc||(e.allDay?'All day':'Google Calendar'),loc:e.loc,people:e.people,url:e.url,join:e.join})});
- else S.sessions.filter(s=>s.who===ME&&!s.done&&s.s+s.d>nowH()).forEach(s=>{const a=new Date(today),b=new Date(today);a.setHours(0,Math.round(s.s*60),0,0);b.setHours(0,Math.round((s.s+s.d)*60),0,0);out.push({src:'ses',id:s.id,t:a,end:b,title:s.t,sub:s.loc||ty(s.ty).n,loc:s.loc,people:(s.w||[ME]).map(id=>mem(id).n),ty:s.ty})});
+
  S.projects.filter(p=>p.p<100).forEach(p=>{const d=dd(p.e,iso(today));if(d<=horizon&&d>=-14){const t=pd(p.e);t.setHours(17,0,0,0);out.push({src:'proj',id:p.id,t,day:d,overdue:d<0,title:p.n,sub:p.ns?`${p.ns}${p.cat?' · '+p.cat:''}`:`${p.c} · ${STAGES[p.st-1]} · ${p.p}%`,people:p.team.map(id=>mem(id).n)})}});
  S.subs.filter(s=>s.st==='active'&&s.ren).forEach(s=>{const d=dd(s.ren,iso(today));if(d<=horizon){const t=pd(s.ren);t.setHours(9,0,0,0);out.push({src:'sub',id:s.id,t,day:d,overdue:d<0,title:s.n,sub:`${s.vendor} · ${eur2(s.cost)}`,people:[]})}});
  return out.filter(i=>nuF==='all'||i.src===nuF||(nuF==='cal'&&i.src==='ses')).sort((a,b)=>(b.overdue?1:0)-(a.overdue?1:0)||a.t-b.t)}
@@ -641,7 +641,7 @@ function whenLabel(i){const now=refNow();
 function renderNext(){const items=nuItems(),feat=items.find(i=>!i.overdue&&!i.allDay)||items.find(i=>!i.overdue)||items[0],rest=items.filter(i=>i!==feat).slice(0,3),now=refNow();
  const calLine={ok:`Google Calendar synced${cal.at?' '+hhmm(new Date(cal.at)):''}${cal.warn?' · '+esc(cal.warn):''}`,loading:'Loading Google Calendar…',
   notconnected:'Google Calendar isn\'t connected. Add it in claude.ai Settings → Connectors, then reload.',reauth:'Google Calendar needs reconnecting in claude.ai Settings → Connectors.',
-  blocked:'Your organisation blocks Google Calendar for this page.',unavailable:'Calendar sync works when this page is open in Claude.',approval:'Allow this page to read your Google Calendar to see your events here.',
+  blocked:'Your organisation blocks Google Calendar for this page.',unavailable:'Google Calendar isn\'t connected on this site yet.',approval:'Allow this page to read your Google Calendar to see your events here.',
   error:'Couldn\'t load Google Calendar'+(cal.warn?': '+esc(cal.warn):'.'),idle:''}[cal.state]||'';
  const chip=(k,n)=>`<button class="${nuF===k?'on':''}" data-nuf="${k}">${n}</button>`;
  const dotCls=cal.state==='ok'?'ok':cal.state==='loading'?'ld':'';
@@ -661,7 +661,7 @@ function renderNext(){const items=nuItems(),feat=items.find(i=>!i.overdue&&!i.al
   return `<li>${go?`<a href="${esc(go)}"${i.src==='cal'?' target="_blank" rel="noopener"':''}>${inner}</a>`:`<div class="nolink">${inner}</div>`}</li>`}).join('')||'<li><div class="nolink"><small>Nothing else coming up</small></div></li>'}</ul>`;
 
  const calBtn=cal.state==='approval'?'<button class="nb w" data-nact="connect">Connect</button>':cal.state==='error'?'<button class="nb" data-nact="connect">Retry</button>':'';
- if(calLine&&cal.state!=='ok'&&cal.state!=='loading'&&cal.state!=='unavailable')h+=`<div class="calfoot">${ic2('cal')}<span>${calLine}</span>${calBtn}</div>`;
+ if(calLine&&cal.state!=='ok'&&cal.state!=='loading')h+=`<div class="calfoot">${ic2('cal')}<span>${calLine}</span>${calBtn}</div>`;
  $('next').innerHTML=h}
 $('next').addEventListener('click',async e=>{const f=e.target.closest('[data-nuf]');if(f){nuF=f.dataset.nuf;renderNext();return}
  const b=e.target.closest('[data-nact]');if(!b)return;const a=b.dataset.nact,id=b.dataset.id;
@@ -702,7 +702,42 @@ async function initUser(){if(!window.claude||typeof claude.use!=='function')retu
  const b=$('meBtn');b.textContent='';
  if(viewer.avatar){const img=document.createElement('img');img.src=viewer.avatar;img.alt='';img.className='meimg';b.appendChild(img)}else{const s=document.createElement('span');s.textContent=initials(viewer.name||'You');b.appendChild(s)}
  b.setAttribute('aria-label','Your profile: '+(viewer.name||'you'));b.title=viewer.name?'Signed in as '+viewer.name:'Signed in';renderNext()}
-async function initCal(){if(!window.claude||typeof claude.use!=='function'){cal.state='unavailable';renderNext();return}
+// ---- Google Calendar via private iCal feed (for the self-hosted site) ----
+const ICS_URL='calendar.ics';let icsEvents=null,icsTimer=null;
+function icsParse(txt){const lines=txt.replace(/\r\n[ \t]/g,'').replace(/\n[ \t]/g,'').split(/\r?\n/);const evs=[];let cur=null;
+ for(const l of lines){if(l==='BEGIN:VEVENT'){cur={ex:[]};continue}if(l==='END:VEVENT'){if(cur)evs.push(cur);cur=null;continue}if(!cur)continue;
+  const i=l.indexOf(':');if(i<0)continue;const head=l.slice(0,i),val=l.slice(i+1),[name,...params]=head.split(';');const P={};params.forEach(p=>{const [k,v]=p.split('=');P[k]=v});
+  const un=s=>s.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1');
+  if(name==='SUMMARY')cur.title=un(val);else if(name==='LOCATION')cur.loc=un(val);else if(name==='UID')cur.uid=val;else if(name==='STATUS')cur.status=val;
+  else if(name==='DTSTART')cur.s=icsDate(val,P);else if(name==='DTEND')cur.e=icsDate(val,P);else if(name==='RRULE')cur.rr=Object.fromEntries(val.split(';').map(x=>x.split('=')));
+  else if(name==='EXDATE')val.split(',').forEach(v=>cur.ex.push(+icsDate(v,P).d));else if(name==='RECURRENCE-ID')cur.rid=+icsDate(val,P).d;
+  else if(name==='URL')cur.url=val;else if(name==='X-GOOGLE-CONFERENCE')cur.join=val}
+ return evs.filter(e=>e.s&&e.status!=='CANCELLED')}
+function icsDate(v,P){if(P&&P.VALUE==='DATE'||/^\d{8}$/.test(v))return {d:new Date(+v.slice(0,4),+v.slice(4,6)-1,+v.slice(6,8)),allDay:true};
+ const y=+v.slice(0,4),mo=+v.slice(4,6)-1,da=+v.slice(6,8),h=+v.slice(9,11),mi=+v.slice(11,13),se=+v.slice(13,15)||0;
+ return {d:v.endsWith('Z')?new Date(Date.UTC(y,mo,da,h,mi,se)):new Date(y,mo,da,h,mi,se),allDay:false}}
+const ICS_DAYS={SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6};
+function icsExpand(a,b){if(!icsEvents)return [];const out=[],over=new Set(icsEvents.filter(e=>e.rid).map(e=>e.uid+'|'+e.rid));
+ for(const e of icsEvents){const st=e.s.d,dur=(e.e?e.e.d:new Date(st.getTime()+(e.s.allDay?864e5:36e5)))-st;
+  const push=s=>{const f=new Date(s.getTime()+dur);if(f>a&&s<b)out.push({summary:e.title||'(No title)',location:e.loc||'',htmlLink:e.url||'',conferenceUrl:e.join||'',
+   start:e.s.allDay?{date:iso(s)}:{dateTime:s.toISOString()},end:e.s.allDay?{date:iso(f)}:{dateTime:f.toISOString()}})};
+  if(!e.rr||e.rid){push(st);continue}
+  const r=e.rr,iv=+(r.INTERVAL||1),until=r.UNTIL?icsDate(r.UNTIL,{}).d:null,count=r.COUNT?+r.COUNT:Infinity;let n=0;
+  const ok=s=>!e.ex.includes(+s)&&!over.has(e.uid+'|'+(+s));
+  if(r.FREQ==='WEEKLY'){const days=(r.BYDAY?r.BYDAY.split(',').map(x=>ICS_DAYS[x.slice(-2)]):[st.getDay()]).sort();
+   const wk0=new Date(st);wk0.setDate(st.getDate()-st.getDay());
+   for(let w=0;w<2000;w+=iv){for(const dw of days){const s=new Date(wk0);s.setDate(wk0.getDate()+w*7+dw);s.setHours(st.getHours(),st.getMinutes(),st.getSeconds(),0);
+     if(s<st)continue;if((until&&s>until)||n>=count||s>b)break;n++;if(ok(s))push(s)}if((until&&wk0.getTime()+w*7*864e5>until)||n>=count||new Date(wk0.getTime()+w*7*864e5)>b)break}}
+  else{for(let k=0;k<5000;k++){const s=new Date(st);if(r.FREQ==='DAILY')s.setDate(st.getDate()+k*iv);else if(r.FREQ==='MONTHLY')s.setMonth(st.getMonth()+k*iv);else if(r.FREQ==='YEARLY')s.setFullYear(st.getFullYear()+k*iv);else{push(st);break}
+    if((until&&s>until)||n>=count||s>b)break;n++;if(ok(s))push(s)}}}
+ return out}
+async function loadICS(){try{const r=await fetch(ICS_URL,{cache:'no-store'});const t=r.ok?await r.text():'';
+ if(!t.includes('BEGIN:VCALENDAR')){if(cal.src!=='ics'){cal.state='unavailable';renderNext()}return false}
+ icsEvents=icsParse(t);cal.src='ics';const a=new Date();a.setHours(0,0,0,0);const b=new Date(a);b.setDate(b.getDate()+15);
+ cal.events=normEvents({events:icsExpand(a,b)});cal.at=Date.now();cal.state='ok';cal.warn='';Object.keys(calMonths||{}).forEach(k=>delete calMonths[k]);renderNext();if(typeof renderCal==='function')renderCal();return true}
+ catch(e){if(cal.src!=='ics'){cal.state='unavailable';renderNext()}return false}}
+
+async function initCal(){if(!window.claude||typeof claude.use!=='function'){cal.state='loading';renderNext();if(await loadICS())icsTimer=setInterval(loadICS,300000);return}
  cal.state='loading';renderNext();
  try{calMcp=await claude.use('mcp')}catch(err){calMcp=null}
  if(!calMcp){cal.state='unavailable';renderNext();return}
@@ -802,7 +837,8 @@ $('board').addEventListener('submit',e=>{if(e.target.id!=='colForm')return;e.pre
 let calShow={proj:1,gcal:1,task:1};const calMonths={};
 try{const v=JSON.parse(localStorage.getItem('planify-calshow')||'null');if(v)calShow=Object.assign(calShow,v)}catch(e){}
 function gridRange(){const f=new Date(calM),off=(f.getDay()+6)%7;f.setDate(1-off);f.setHours(0,0,0,0);const b=new Date(f);b.setDate(b.getDate()+42);return [f,b]}
-async function loadCalMonth(){if(!calMcp||!calShow.gcal||cal.state!=='ok')return;
+async function loadCalMonth(){if(cal.src==='ics'&&calShow.gcal&&cal.state==='ok'){const [f,b]=gridRange(),k=iso(f);if(!calMonths[k]){calMonths[k]={state:'ok',events:normEvents({events:icsExpand(f,b)}),at:Date.now()};renderCal()}return}
+ if(!calMcp||!calShow.gcal||cal.state!=='ok')return;
  const [f,b]=gridRange(),k=iso(f);const c=calMonths[k];if(c&&(c.state==='loading'||Date.now()-c.at<(c.state==='ok'?300000:60000)))return;
  calMonths[k]={state:'loading',events:c?c.events:[],at:0};
  try{const ra=[locISO(f),locISO(b)];let inp=calSchema?await buildCalInput(ra):{startTime:ra[0],endTime:ra[1],pageSize:250,orderBy:'startTime'};
