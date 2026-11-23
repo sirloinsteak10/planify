@@ -297,50 +297,34 @@ html[data-mode=dark] .tag{filter:brightness(.8) saturate(1.2)}
 .menu button:hover{background:var(--card)}.menu button.danger{color:#c0392b}
 @media(max-width:760px){.srow{flex-wrap:wrap}.sinfo{flex:1 1 calc(100% - 120px)}.tags{order:3;margin-left:64px}.samt{order:4;margin-left:auto;min-width:0}.more{position:absolute;right:8px;top:10px}}
 /* purchase requests */
-.pks4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:28px}
-.pk{background:var(--card2);border-radius:24px;padding:20px 22px;box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line);display:flex;flex-direction:column}
-.pkt{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
-.pki{width:48px;height:48px;border-radius:14px;background:var(--card);display:grid;place-items:center;box-shadow:0 0 0 1px var(--line)}
-.pkb{font-size:13px;font-weight:700;border-radius:999px;padding:4px 12px;background:var(--card);color:var(--mute)}
-.pkb.pend{background:#fde8d6;color:#b45a12}.pkb.ok{background:#e0f5ea;color:#1f9d63}
-.pkn{font-size:clamp(34px,3vw,44px);font-weight:800;line-height:1}
-.pkl{font-size:16px;color:var(--mute);margin:6px 0 14px}
-.pks{font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px;margin-top:auto}
-.pk.urgent{background:#fbe1dc;box-shadow:inset 5px 0 0 #c62f1e;color:#7d1d12}
-.pk.urgent .pki{background:#fff;color:#d6402f;box-shadow:none}.pk.urgent .pkb{background:#fff;color:#c62f1e}
-.pk.urgent .pkn{color:#b3271a}.pk.urgent .pkl,.pk.urgent .pks{color:#9b4a40}.pk.urgent .pks{border-color:#f0c4bc}
-html[data-mode=dark] .pk.urgent{background:#3a1713;color:#ffc9c0}html[data-mode=dark] .pk.urgent .pkn{color:#ff8a7a}html[data-mode=dark] .pk.urgent .pkl,html[data-mode=dark] .pk.urgent .pks{color:#e0a59c}html[data-mode=dark] .pk.urgent .pks{border-color:#5a2a24}html[data-mode=dark] .pk.urgent .pki,html[data-mode=dark] .pk.urgent .pkb{background:#4a1f1a}
-.ptool{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
-.ptitle{margin-right:auto}.ptitle h2{font-size:22px;font-weight:700}.ptitle p{margin:0;color:var(--mute);font-size:15px}
-.ptool .psearch{max-width:330px;height:48px}
-.colm{right:0;left:auto;top:54px}.colm label{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:10px;font-size:15px;cursor:pointer}.colm label:hover{background:var(--card)}
+#v-purchases .cardhead .psearch{flex:1 1 200px;max-width:280px;height:44px}
+#v-purchases .cardhead .ch{flex-wrap:wrap;justify-content:flex-end}
+.colm{right:0;left:auto;top:48px}.colm label{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:10px;font-size:15px;cursor:pointer}.colm label:hover{background:var(--card)}
 .colm input{width:18px;height:18px;accent-color:var(--ink)}
-.ptw{background:var(--card2);border-radius:22px;box-shadow:0 0 0 1px var(--line);overflow-x:auto}
-.ptbl{width:100%;border-collapse:collapse;font-size:15px;min-width:900px}
-.ptbl th{text-align:left;background:var(--card);padding:0 14px;height:52px;border-bottom:1px solid var(--line)}
+.ptw{overflow-x:auto;margin:0 -6px}
+.ptbl{width:100%;border-collapse:collapse;font-size:15px;min-width:760px}
+.ptbl th{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
 .ptbl th.r{text-align:right}
-.sortb{border:0;background:none;font:700 13px Outfit;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:6px 0;white-space:nowrap}
-.ptbl td{padding:16px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.sortb{border:0;background:none;font:600 13px Outfit;color:var(--mute);padding:4px 0;white-space:nowrap}
+.sortb:hover{color:var(--ink)}
+.ptbl td{padding:14px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
 .ptbl tr:last-child td{border-bottom:0}
+.ptbl tbody tr:hover td{background:color-mix(in srgb,var(--ink) 3%,transparent)}
 .ptbl .r{text-align:right;font-variant-numeric:tabular-nums}.ptbl .nw{white-space:nowrap}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;color:var(--mute);font-size:14px}
-.pitem{font-weight:600;min-width:220px}.preason{min-width:200px;max-width:320px}.pby{color:var(--mute);white-space:nowrap}
-.pchip{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;border-radius:999px;padding:4px 12px}
-.pchip::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;margin-left:-2px}
-.pchip.top{background:#fbe1dc;color:#c0291b}.pchip.high{background:#fde8d6;color:#b45a12}.pchip.medium{background:#fbf1d0;color:#9a6b00}.pchip.low{background:var(--soft);color:var(--mute)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600;color:var(--mute);font-size:13px}
+.pitem{font-weight:600;min-width:200px;max-width:360px}.pitem small{display:block;font-weight:400;color:var(--mute);font-size:13px;margin-top:3px;line-height:1.35}
+.preason{min-width:160px;max-width:280px;color:var(--mute)}.pby{color:var(--mute);white-space:nowrap}
+.pchip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--card)}
+.pchip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pchip.top{color:#c0291b}.pchip.high{color:#b45a12}.pchip.medium{color:#7a6a2a}.pchip.low{color:var(--mute)}
 .pst{position:relative;display:inline-block}
-.pst select{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;font:700 13px Outfit;letter-spacing:.05em;padding:8px 32px 8px 14px;cursor:pointer;height:36px}
-.pst::after{content:"";position:absolute;right:13px;top:13px;width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);pointer-events:none}
-.pst.submitted{color:#b45a12}.pst.submitted select{background:#fde8d6;color:#b45a12}
-.pst.approved{color:#3757b5}.pst.approved select{background:#e6ecfb;color:#3757b5}
-.pst.ordered{color:#6b4bb5}.pst.ordered select{background:#eee6fb;color:#6b4bb5}
-.pst.received{color:#1f9d63}.pst.received select{background:#e0f5ea;color:#1f9d63}
-.pst.rejected{color:#c0291b}.pst.rejected select{background:#fbe1dc;color:#c0291b}
-html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark] .pkb{filter:brightness(.8) saturate(1.2)}
-.icb{width:42px;height:42px;border-radius:50%;border:0;background:var(--card2);box-shadow:0 0 0 1px var(--line);display:grid;place-items:center}
-.icb:hover{background:var(--card)}
-@media(max-width:1100px){.pks4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.ptitle{width:100%}.ptool .psearch{max-width:none}}
+.pst select{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;font:600 13px Outfit;padding:6px 28px 6px 12px;cursor:pointer;height:32px;background:var(--card);color:var(--ink)}
+.pst::after{content:"";position:absolute;right:11px;top:12px;width:5px;height:5px;border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;transform:rotate(45deg);pointer-events:none;opacity:.55}
+.pst.submitted select{color:#b45a12}.pst.approved select{color:#3757b5}.pst.ordered select{color:#6b4bb5}.pst.received select{color:#1f9d63}.pst.rejected select{color:#c0291b}
+.icb{width:34px;height:34px;border-radius:50%;border:0;background:none;color:var(--mute);display:grid;place-items:center}
+.icb:hover{background:var(--card);color:var(--ink)}
+.icb svg.i{width:17px;height:17px}
+@media(max-width:600px){.purbar .psearch{max-width:none}}
 
 /* compact project cards */
 .pgrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
@@ -494,18 +478,20 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
  </section>
 
  <section id="v-purchases" hidden>
-  <div class="head"><div><h1>Purchase requests</h1><p id="purSum"></p></div></div>
-  <div class="pks4" id="purK"></div>
-  <div class="ptool">
-   <div class="ptitle"><h2>Purchase requests</h2><p id="purCount"></p></div>
-   <label class="psearch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="purQ" type="search" placeholder="Search PR, item, reason" aria-label="Search purchase requests"></label>
-   <select id="purPri" class="sel" aria-label="Priority"><option value="all">All priorities</option><option value="top">Top priority</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
-   <select id="purStF" class="sel" aria-label="Status"><option value="all">All statuses</option><option value="submitted">Submitted</option><option value="approved">Approved</option><option value="ordered">Ordered</option><option value="received">Received</option><option value="rejected">Rejected</option></select>
-   <button class="btn" data-new2="pur"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New PR</button>
-   <button class="btn light" id="purCopy"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy CSV</button>
-   <div style="position:relative"><button class="btn light" id="colBtn" aria-haspopup="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg>Columns</button><div class="menu colm" id="colMenu" hidden></div></div>
+  <div class="head"><div><h1>Purchase requests</h1><p id="purSum"></p></div>
+   <div class="headR"><button class="btn light" id="purCopy"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy CSV</button><button class="btn" data-new2="pur"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New PR</button></div></div>
+  <div class="kpis" id="purK"></div>
+  <div class="card">
+   <div class="cardhead"><div><h2>All requests</h2><p id="purCount"></p></div>
+    <div class="ch">
+     <label class="psearch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="purQ" type="search" placeholder="Search PR, item, reason" aria-label="Search purchase requests"></label>
+     <select id="purPri" class="sel" aria-label="Priority"><option value="all">All priorities</option><option value="top">Top priority</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+     <select id="purStF" class="sel" aria-label="Status"><option value="all">All statuses</option><option value="submitted">Submitted</option><option value="approved">Approved</option><option value="ordered">Ordered</option><option value="received">Received</option><option value="rejected">Rejected</option></select>
+     <div style="position:relative"><button class="btn light sm" id="colBtn" aria-haspopup="true">Columns</button><div class="menu colm" id="colMenu" hidden></div></div>
+    </div>
+   </div>
+   <div class="ptw"><table class="ptbl" id="purT"></table></div>
   </div>
-  <div class="ptw"><table class="ptbl" id="purT"></table></div>
  </section>
  <p class="note">Sample studio, people and work are made up. Your changes are kept in this browser.</p>
 </div>
@@ -962,29 +948,30 @@ $('subT').addEventListener('click',e=>{e.stopPropagation();const m=e.target.clos
 document.addEventListener('click',()=>{if(openMenu!==null){openMenu=null;renderSubs()}});
 const PPRI={top:'Top priority',high:'High',medium:'Medium',low:'Low'},PST={submitted:'Submitted',approved:'Approved',ordered:'Ordered',received:'Received',rejected:'Rejected'};
 const PCOLS=[['no','PR no.'],['item','Item'],['qty','Qty'],['pri','Priority'],['st','Status'],['reason','Reason'],['by','Requested by'],['date','Date'],['amt','Amount'],['need','Needed by']];
-let purQ='',purPri='all',purSt='all',purSort=['no',1],colsOpen=false,hideCols=new Set(['amt','need']);
+let purQ='',purPri='all',purSt='all',purSort=['date',-1],colsOpen=false,hideCols=new Set(['amt','need','reason']);
 try{const c=JSON.parse(localStorage.getItem('planify-pcols'));if(Array.isArray(c))hideCols=new Set(c)}catch(e){}
 function renderPurs(){
  const all=S.purs,open=all.filter(p=>p.st!=='received'&&p.st!=='rejected'),sub=all.filter(p=>p.st==='submitted'),rec=all.filter(p=>p.st==='received');
- const top=all.filter(p=>p.pri==='top'&&p.st!=='received'&&p.st!=='rejected'),items=all.reduce((a,p)=>a+(+p.qty||0),0);
+ const top=all.filter(p=>p.pri==='top'&&p.st!=='received'&&p.st!=='rejected');
  $('purSum').textContent=`${sub.length} awaiting approval · ${open.length} open`;
  $('ctPur').textContent=sub.length;$('ctPur').hidden=!sub.length;
- const ic=p=>`<svg class="i" viewBox="0 0 24 24">${p}</svg>`;
- $('purK').innerHTML=`<div class="pk"><div class="pkt"><span class="pki">${ic('<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path d="M9.5 10h5M9.5 13.5h5M9.5 17h3"/>')}</span><span class="pkb">${open.length} open</span></div><div class="pkn">${all.length}</div><div class="pkl">Total PR requests</div><div class="pks">${sub.length} submitted · ${rec.length} received</div></div>
- <div class="pk urgent"><div class="pkt"><span class="pki">${ic('<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/>')}</span><span class="pkb">Urgent</span></div><div class="pkn">${top.length}</div><div class="pkl">Top priority</div><div class="pks">${top.length?'Open requests that need action now':'Nothing urgent right now'}</div></div>
- <div class="pk"><div class="pkt"><span class="pki">${ic('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')}</span><span class="pkb pend">Pending</span></div><div class="pkn">${sub.length}</div><div class="pkl">Awaiting approval</div><div class="pks">${sub.length} in submitted status</div></div>
- <div class="pk"><div class="pkt"><span class="pki">${ic('<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-4.8"/>')}</span><span class="pkb ok">Items</span></div><div class="pkn">${items}</div><div class="pkl">Total items requested</div><div class="pks">Across ${all.length} purchase requests</div></div>`;
+ $('purK').innerHTML=`<div class="kpi"><div class="lab">Open</div><div class="num">${open.length}</div><div class="sub">${all.length} total · ${rec.length} received</div></div>
+ <div class="kpi${top.length?' hero':''}"><div class="lab">Top priority</div><div class="num">${top.length}</div><div class="sub">${top.length?'Need action now':'Nothing urgent'}</div></div>
+ <div class="kpi"><div class="lab">Awaiting approval</div><div class="num">${sub.length}</div><div class="sub">Submitted and waiting</div></div>
+ <div class="kpi"><div class="lab">Items requested</div><div class="num">${all.reduce((a,p)=>a+(+p.qty||0),0)}</div><div class="sub">Across ${all.length} requests</div></div>`;
  const q=(purQ||query);
  let rows=all.filter(p=>(purPri==='all'||p.pri===purPri)&&(purSt==='all'||p.st===purSt)&&(!q||(p.no+' '+p.item+' '+p.reason+' '+p.by).toLowerCase().includes(q)));
  const [sk,sd]=purSort,PO={top:0,high:1,medium:2,low:3},SO={submitted:0,approved:1,ordered:2,received:3,rejected:4};
  const key=p=>sk==='pri'?PO[p.pri]:sk==='st'?SO[p.st]:sk==='qty'||sk==='amt'?+p[sk]||0:String(p[sk]||'').toLowerCase();
  rows.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*sd});
- $('purCount').textContent=`${rows.length} of ${all.length} requests`;
- const vis=PCOLS.filter(([k])=>!hideCols.has(k));
- const cell={no:p=>`<td class="mono nw">${esc(p.no)}</td>`,item:p=>`<td class="pitem">${esc(p.item)}</td>`,qty:p=>`<td class="r">${p.qty}</td>`,
+ $('purCount').textContent=`${rows.length} of ${all.length}`;
+ const vis=PCOLS.filter(([k])=>!hideCols.has(k)),showReasonUnder=!vis.some(([k])=>k==='reason');
+ const cell={no:p=>`<td class="mono nw">${esc(p.no)}</td>`,
+  item:p=>`<td class="pitem">${esc(p.item)}${showReasonUnder&&p.reason?`<small>${esc(p.reason)}</small>`:''}</td>`,
+  qty:p=>`<td class="r">${p.qty}</td>`,
   pri:p=>`<td class="nw"><span class="pchip ${p.pri}">${PPRI[p.pri]}</span></td>`,
-  st:p=>`<td class="nw"><span class="pst ${p.st}"><select data-pst="${p.id}" aria-label="Status of ${esc(p.no)}">${Object.entries(PST).map(([k,n])=>`<option value="${k}"${k===p.st?' selected':''}>${n.toUpperCase()}</option>`).join('')}</select></span></td>`,
-  reason:p=>`<td class="preason">${esc(p.reason||'—')}</td>`,by:p=>`<td class="pby">${esc(p.by)}</td>`,amt:p=>`<td class="r">${p.amt?eur2(p.amt):'—'}</td>`,need:p=>`<td class="nw">${p.need?fmtD(p.need):'—'}</td>`,date:p=>`<td class="nw">${p.date?pd(p.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'—'}</td>`};
+  st:p=>`<td class="nw"><span class="pst ${p.st}"><select data-pst="${p.id}" aria-label="Status of ${esc(p.no)}">${Object.entries(PST).map(([k,n])=>`<option value="${k}"${k===p.st?' selected':''}>${n}</option>`).join('')}</select></span></td>`,
+  reason:p=>`<td class="preason">${esc(p.reason||'—')}</td>`,by:p=>`<td class="pby">${esc(p.by)}</td>`,amt:p=>`<td class="r">${p.amt?eur2(p.amt):'—'}</td>`,need:p=>`<td class="nw">${p.need?fmtD(p.need):'—'}</td>`,date:p=>`<td class="nw mute">${p.date?pd(p.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'—'}</td>`};
  $('purT').innerHTML=`<thead><tr>${vis.map(([k,n])=>`<th class="${k==='qty'||k==='amt'?'r':''}"><button class="sortb" data-sort="${k}">${n}${sk===k?(sd>0?' ↑':' ↓'):''}</button></th>`).join('')}<th></th></tr></thead>
  <tbody>${rows.map(p=>`<tr>${vis.map(([k])=>cell[k](p)).join('')}<td class="nw"><div class="acts"><button class="icb" data-pe="${p.id}" aria-label="Edit ${esc(p.no)}"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button><button class="icb" data-pd="${p.id}" aria-label="Delete ${esc(p.no)}"><svg class="i" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg></button></div></td></tr>`).join('')||`<tr><td colspan="${vis.length+1}"><div class="empty">No requests match</div></td></tr>`}</tbody>`;
  $('colMenu').hidden=!colsOpen;
