@@ -663,6 +663,7 @@ function renderNext(){const items=nuItems(),feat=items.find(i=>!i.overdue&&!i.al
   notconnected:'Google Calendar isn\'t connected. Add it in claude.ai Settings → Connectors, then reload.',reauth:'Google Calendar needs reconnecting.',
   blocked:'Your organisation blocks Google Calendar for this page.',unavailable:'Google Calendar isn\'t connected yet.',approval:'Allow this page to read your Google Calendar to see your events here.',
   setup:'Sign in with Google to sync your calendar.',
+  api_off:'Enable Google Calendar API in Cloud Console'+(cal.warn?' (project '+esc(cal.warn)+')':'')+', then Retry.',
   error:'Couldn\'t load Google Calendar'+(cal.warn?': '+esc(cal.warn):'.'),idle:''}[cal.state]||'';
  const chip=(k,n)=>`<button class="${nuF===k?'on':''}" data-nuf="${k}">${n}</button>`;
  const dotCls=cal.state==='ok'?'ok':cal.state==='loading'?'ld':'';
@@ -681,7 +682,7 @@ function renderNext(){const items=nuItems(),feat=items.find(i=>!i.overdue&&!i.al
   const inner=`<time class="${i.overdue?'red':''}">${col}</time><div style="flex:1">${esc(i.title)}<small>${esc(i.src==='cal'||i.src==='ses'?(i.loc||(i.allDay?'All day':'Calendar')):lab)}</small></div>${go?ic2('chev'):''}`;
   return `<li>${go?`<a href="${esc(go)}"${i.src==='cal'?' target="_blank" rel="noopener"':''}>${inner}</a>`:`<div class="nolink">${inner}</div>`}</li>`}).join('')||'<li><div class="nolink"><small>Nothing else coming up</small></div></li>'}</ul>`;
 
- const calBtn=(cal.state==='approval'||cal.state==='setup'||cal.state==='unavailable')?'<button class="nb w" data-nact="connect">Sign in with Google</button>':cal.state==='error'||cal.state==='reauth'?'<button class="nb" data-nact="connect">Retry</button>':'';
+ const calBtn=cal.state==='api_off'?`<a class="nb w" href="${esc(cal.apiUrl||'https://console.cloud.google.com/apis/library/calendar-json.googleapis.com')}" target="_blank" rel="noopener">Enable API</a><button class="nb" data-nact="connect">Retry</button>`:(cal.state==='approval'||cal.state==='setup'||cal.state==='unavailable')?'<button class="nb w" data-nact="connect">Sign in with Google</button>':cal.state==='error'||cal.state==='reauth'?'<button class="nb" data-nact="connect">Retry</button>':'';
  if(calLine&&cal.state!=='ok'&&cal.state!=='loading')h+=`<div class="calfoot">${ic2('cal')}<span>${calLine}</span>${calBtn}</div>`;
  $('next').innerHTML=h;renderMe()}
 $('next').addEventListener('click',async e=>{const f=e.target.closest('[data-nuf]');if(f){nuF=f.dataset.nuf;renderNext();return}
@@ -693,14 +694,17 @@ $('next').addEventListener('click',async e=>{const f=e.target.closest('[data-nuf
  if(a==='renew'){const s=S.subs.find(x=>x.id==id),d=pd(s.ren);s.cyc==='year'?d.setFullYear(d.getFullYear()+1):d.setMonth(d.getMonth()+1);s.ren=iso(d);toast(`${s.n} renews next on ${fmtD(s.ren)}`)}
  save();renderAll()});
 function calName(pl){const s=pl&&typeof pl.summary==='string'?pl.summary:'';if(s){const n=s.split('@')[0].split(/[._-]/)[0];if(n)cal.who=n[0].toUpperCase()+n.slice(1)}}
-function calFail(err){const c=err&&err.code;
+function calFail(err){const c=err&&err.code,msg=String((err&&err.message)||'');
  if(c==='needs_reauth'){cal.state='reauth';cal.events=[]}
  else if(c==='server_not_connected'||c==='selection_required'||c==='server_not_found'){cal.state='notconnected';cal.events=[]}
  else if(c==='approval_required'||c==='not_in_manifest'){cal.state='approval';cal.events=[]}
  else if(c==='blocked_by_policy'){cal.state='blocked';cal.events=[]}
  else if(c==='not_granted'||c==='capability_disabled'||c==='capability_removed'){cal.state='setup';cal.events=[]}
+ else if(/Calendar API has not been used|accessNotConfigured|API has not been used in project/i.test(msg)){
+  const m=msg.match(/project\s+(\d+)/i);cal.state='api_off';cal.events=[];
+  cal.warn=m?m[1]:'';cal.apiUrl='https://console.cloud.google.com/apis/library/calendar-json.googleapis.com'+(m?('?project='+m[1]):'')}
  else if(cal.state==='ok'&&cal.events.length)cal.warn='last sync failed';
- else{cal.state='error';cal.warn=(err&&err.code==='tool_error'&&err.message)?String(err.message).slice(0,80):(err&&err.message?String(err.message).slice(0,80):'')}
+ else{cal.state='error';cal.warn=msg?msg.slice(0,120):''}
  renderNext();renderCal();renderMe()}
 const locISO=d=>iso(d)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':00';
 function calRange(){const a=new Date();a.setHours(0,0,0,0);const b=new Date(a);b.setDate(b.getDate()+15);return [locISO(a),locISO(b)]}
@@ -947,6 +951,7 @@ function renderCal(){
  if(calShow.gcal){if(cal.state==='ok')note=mk&&mk.state==='loading'?'Loading Google Calendar…':mk&&mk.state==='error'?'Showing next two weeks only · couldn\'t load this month':('Google Calendar synced'+(cal.who?' · '+esc(cal.who):''));
   else if(cal.state==='loading')note='Loading Google Calendar…';
   else if(cal.state==='approval'||cal.state==='setup')note='Sign in with Google to sync your calendar <button data-calconnect>Sign in</button>';
+  else if(cal.state==='api_off')note='Enable <a href="'+(cal.apiUrl||'https://console.cloud.google.com/apis/library/calendar-json.googleapis.com')+'" target="_blank" rel="noopener">Google Calendar API</a> in Cloud Console, then <button data-calconnect>Retry</button>';
   else if(cal.state==='error')note='Couldn\'t load Google Calendar <button data-calconnect>Retry</button>';
   else if(cal.state==='notconnected')note='Google Calendar isn\'t connected · add it in claude.ai Settings → Connectors';
   else if(cal.state==='reauth')note='Google session expired <button data-calconnect>Sign in again</button>';
