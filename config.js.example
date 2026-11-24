@@ -1,3 +1,6 @@
 // Copy to config.js on the server (config.js is gitignored).
-// Used for Sign in with Google (profile + Calendar read).
-window.PLANIFY_GOOGLE_CLIENT_ID = 'YOUR_CLIENT_ID.apps.googleusercontent.com';
+// Create an OAuth "Web application" client in Google Cloud Console,
+// enable Google Calendar API, and set Authorized JavaScript origins to:
+//   https://planify.lunabeachclubbali.com
+// Leave empty until you have a real client ID — a placeholder causes Error 401: invalid_client.
+window.PLANIFY_GOOGLE_CLIENT_ID = '';

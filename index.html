@@ -731,9 +731,12 @@ async function initUser(){if(window.claude&&typeof claude.use==='function'){let 
 const ICS_URL='calendar.ics',GCAL_HINT='romy@lunabeachclubbali.com';
 const GCAL_SCOPE='openid email profile https://www.googleapis.com/auth/calendar.readonly';
 const GCAL_LS='planify-gcal';let icsEvents=null,icsTimer=null,gcalToken=null,gcalPoll=null;
-function gcalClientId(){try{const s=localStorage.getItem('planify-gcal-client');if(s)return s.trim()}catch(e){}
- return (window.PLANIFY_GOOGLE_CLIENT_ID||window.GOOGLE_CLIENT_ID||'').trim()}
-function gcalSaveClient(id){try{if(id)localStorage.setItem('planify-gcal-client',id);else localStorage.removeItem('planify-gcal-client')}catch(e){}}
+function gcalValidClientId(id){const s=(id||'').trim();if(!s)return'';
+ if(/YOUR_CLIENT_ID|example\.apps\.googleusercontent|placeholder/i.test(s))return'';
+ return/\.apps\.googleusercontent\.com$/i.test(s)?s:''}
+function gcalClientId(){try{const s=gcalValidClientId(localStorage.getItem('planify-gcal-client'));if(s)return s}catch(e){}
+ return gcalValidClientId(window.PLANIFY_GOOGLE_CLIENT_ID||window.GOOGLE_CLIENT_ID||'')}
+function gcalSaveClient(id){const v=gcalValidClientId(id);try{if(v)localStorage.setItem('planify-gcal-client',v);else localStorage.removeItem('planify-gcal-client')}catch(e){}}
 function gcalLoadToken(){try{const t=JSON.parse(localStorage.getItem(GCAL_LS)||'null');if(t&&t.access_token&&t.expires_at>Date.now()+60e3)return t}catch(e){}return null}
 function gcalSaveToken(t){gcalToken=t;try{if(t)localStorage.setItem(GCAL_LS,JSON.stringify(t));else localStorage.removeItem(GCAL_LS)}catch(e){}
  if(t){viewer={name:t.name||viewer.name||'',avatar:t.picture||viewer.avatar||'',email:t.email||viewer.email||''}}
@@ -771,9 +774,14 @@ async function loadGcalApi(range){cal.state='loading';cal.src='oauth';renderNext
  renderNext();if(typeof renderCal==='function')renderCal();renderMe();
  clearInterval(gcalPoll);gcalPoll=setInterval(()=>{loadGcalApi().catch(()=>{})},300000);return true}
 async function connectCal(){if(calMcp)return connectCalMcp();
- if(!gcalClientId()){cal.state='setup';renderNext();openGcalModal();return}
+ if(!gcalClientId()){cal.state='setup';renderNext();openGcalModal();toast('Add a real Google OAuth Client ID first');return}
  try{cal.state='loading';renderNext();await requestGcalToken(false);await loadGcalApi();toast('Signed in · Google Calendar synced');closeGcalModal()}
- catch(err){if(!gcalClientId()){cal.state='setup';renderNext();openGcalModal()}else calFail(err)}}
+ catch(err){const msg=String(err&&err.message||err||'');
+  if(!gcalClientId()||/invalid_client|OAuth client was not found|401/i.test(msg)){
+   gcalSaveClient('');cal.state='setup';renderNext();openGcalModal();
+   document.querySelectorAll('.gcalAdmin').forEach(el=>el.hidden=false);
+   toast('Google Client ID is missing or invalid — paste a Web client ID from Google Cloud Console');return}
+  calFail(err)}}
 async function disconnectGcal(){const tok=gcalLoadToken();if(tok&&window.google&&google.accounts&&google.accounts.oauth2){try{google.accounts.oauth2.revoke(tok.access_token,()=>{})}catch(e){}}
  gcalSaveToken(null);viewer={name:'',avatar:'',email:''};clearInterval(gcalPoll);gcalPoll=null;
  cal={state:'setup',events:[],at:null,warn:'',src:'',who:''};Object.keys(calMonths||{}).forEach(k=>delete calMonths[k]);
@@ -969,7 +977,8 @@ $('gcalClose').onclick=closeGcalModal;
 $('gcalDisconnect').onclick=()=>disconnectGcal();
 $('gcalModal').addEventListener('click',e=>{if(e.target.id==='gcalModal')closeGcalModal()});
 $('gcalForm').addEventListener('submit',async e=>{e.preventDefault();const id=$('gcalClientId').value.trim();
- if(id)gcalSaveClient(id);if(!gcalClientId()){toast('Add a Google OAuth Client ID first');document.querySelectorAll('.gcalAdmin').forEach(el=>el.hidden=false);$('gcalClientId').focus();return}
+ if(id){gcalSaveClient(id);if(!gcalClientId()){toast('Use a real Client ID ending in .apps.googleusercontent.com');document.querySelectorAll('.gcalAdmin').forEach(el=>el.hidden=false);$('gcalClientId').focus();return}}
+ if(!gcalClientId()){toast('Add a Google OAuth Client ID first');document.querySelectorAll('.gcalAdmin').forEach(el=>el.hidden=false);$('gcalClientId').focus();return}
  await connectCal()});
 const STAGES=['Brief','Concept','Developed','Technical','On site','Handover'],NSTAT=['Not started','In progress','Done'];
 const PCATS=['IT Operational','IT Development'];
