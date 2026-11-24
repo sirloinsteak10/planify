@@ -23,14 +23,14 @@ Tasks and projects were copied once from the Notion databases "IT Internal Brief
 
 `deploy/` has the nginx config and deploy script.
 
-### Google Calendar (recommended)
+### Google Sign-In + Calendar (recommended)
 
-Use the in-app **Connect** button (calendar icon in the header):
+Use **Sign in with Google** (profile button in the header). Signing in also syncs Google Calendar.
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), create an OAuth **Web application** client ID and enable the **Google Calendar API**.
 2. Add `https://planify.lunabeachclubbali.com` under Authorized JavaScript origins.
-3. Either paste the Client ID in Planify’s calendar settings, or set it in `config.js` (see `config.js.example`).
-4. Click **Connect** and sign in as `romy@lunabeachclubbali.com`.
+3. Set the Client ID in `config.js` (see `config.js.example`), or paste it once in the sign-in dialog.
+4. Click the profile button → **Sign in with Google** as `romy@lunabeachclubbali.com`.
 
 ### Optional iCal proxy
 

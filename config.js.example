@@ -1,2 +1,3 @@
 // Copy to config.js on the server (config.js is gitignored).
+// Used for Sign in with Google (profile + Calendar read).
 window.PLANIFY_GOOGLE_CLIENT_ID = 'YOUR_CLIENT_ID.apps.googleusercontent.com';
