@@ -20,6 +20,20 @@ fi
 if [ ! -d /etc/letsencrypt/live/$DOM ]; then
   certbot --nginx -d $DOM --non-interactive --redirect --account 07d7247b8200a3bc557499293b56942c
 fi
+
+# HTTP basic auth is no longer used. Certbot may have rewritten an existing
+# site file, so drop leftover basic-auth lines in place instead of replacing it.
+SITE=/etc/nginx/sites-available/$DOM
+if [ -f "$SITE" ]; then
+  sed -i \
+    -e '/planify-auth/d' \
+    -e '/^[[:space:]]*auth_basic/d' \
+    -e '/planify-htpasswd/d' \
+    -e '/Optional password protection/d' \
+    "$SITE"
+fi
+rm -f /etc/nginx/snippets/planify-auth.conf
+
 nginx -t
 systemctl reload nginx
 

@@ -15,16 +15,17 @@ Project and finance planner for Luna Beach Club, built as a single-page web app 
 
 Open `index.html` in a browser. Data is saved in the browser's local storage.
 
-Google Calendar and the signed-in user's name and photo only work when the page is opened as a Claude artifact; elsewhere the app falls back to its built-in data.
+Google Calendar and the viewer's name and photo only work when the page is opened as a Claude artifact. Those come from the Claude session and Claude's Google Calendar connector. This app has no username or password login. Elsewhere it falls back to its built-in data.
 
 Tasks and projects were copied once from the Notion databases "IT Internal Brief 2026" and "IT Big Picture 2026".
 
 ## Self-hosted site (planify.lunabeachclubbali.com)
 
-`deploy/` has the nginx config and deploy script. Outside Claude, the Google Calendar connector isn't available, so the site reads your calendar from `/calendar.ics` instead:
+`deploy/` has the nginx config and deploy script. Outside Claude, the Google Calendar connector isn't available, so the site reads your calendar from `/calendar.ics` instead.
 
-1. **Protect the site first.** The app contains internal data, and the calendar feed would be public too. Copy `deploy/planify-auth.conf.example` to `/etc/nginx/snippets/planify-auth.conf` and create the password file it names.
-2. **Add the calendar feed.** In Google Calendar, copy your calendar's *Secret address in iCal format*, then copy `deploy/planify-calendar.conf.example` to `/etc/nginx/snippets/planify-calendar.conf` and paste the address into it.
-3. Update `/etc/nginx/sites-available/planify.lunabeachclubbali.com` with the two `include` lines from `deploy/nginx-planify.conf` (the deploy script only installs the config the first time), then run `sudo nginx -t && sudo systemctl reload nginx`.
+The self-hosted site has no login. nginx does not ask for a username or password, so anyone who can open the host can use the app and, once the calendar snippet is installed, `/calendar.ics`.
+
+1. **Add the calendar feed.** In Google Calendar, copy your calendar's *Secret address in iCal format*, then copy `deploy/planify-calendar.conf.example` to `/etc/nginx/snippets/planify-calendar.conf` and paste the address into it.
+2. Update `/etc/nginx/sites-available/planify.lunabeachclubbali.com` so it matches `deploy/nginx-planify.conf` (the deploy script only installs the config the first time), then run `sudo nginx -t && sudo systemctl reload nginx`. If an older config still includes `planify-auth`, delete that include and `/etc/nginx/snippets/planify-auth.conf`. The next run of the deploy script does the same. `/etc/nginx/.planify-htpasswd` is unused after that and can be deleted. This does not change SSH or other server access.
 
 Without the feed, Next up still shows project due dates and subscription renewals, and says the calendar isn't connected.
