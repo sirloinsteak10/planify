@@ -23,6 +23,16 @@ Tasks and projects were copied once from the Notion databases "IT Internal Brief
 
 `deploy/` has the nginx config and deploy script.
 
+### Install as an app (PWA)
+
+Planify is a Progressive Web App. On a phone or desktop (Chrome / Edge / Safari):
+
+1. Open `https://planify.lunabeachclubbali.com`
+2. Use **Add to Home Screen** / **Install app**
+3. It opens standalone (no browser chrome), with offline shell caching via `sw.js`
+
+Icons live in `icons/`; the install manifest is `manifest.webmanifest`.
+
 ### Google Sign-In + Calendar (recommended)
 
 Use **Sign in with Google** (profile button in the header). Signing in also syncs Google Calendar.
