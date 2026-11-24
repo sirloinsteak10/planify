@@ -739,7 +739,8 @@ async function initUser(){if(window.claude&&typeof claude.use==='function'){let 
 // ---- Google Sign-In + Calendar (self-hosted) + iCal feed + Claude MCP ----
 const ICS_URL='calendar.ics',GCAL_HINT='romy@lunabeachclubbali.com';
 const GCAL_SCOPE='openid email profile https://www.googleapis.com/auth/calendar.readonly';
-const GCAL_LS='planify-gcal';let icsEvents=null,icsTimer=null,gcalToken=null,gcalPoll=null;
+const GCAL_LS='planify-gcal',GCAL_CACHE='planify-gcal-events',GCAL_FIELDS='summary,items(summary,location,htmlLink,hangoutLink,conferenceData,start,end,status,attendees(displayName,email,self))';
+let icsEvents=null,icsTimer=null,gcalToken=null,gcalPoll=null,gcalInflight=null;
 function gcalValidClientId(id){const s=(id||'').trim();if(!s)return'';
  if(/YOUR_CLIENT_ID|example\.apps\.googleusercontent|placeholder/i.test(s))return'';
  return/\.apps\.googleusercontent\.com$/i.test(s)?s:''}
@@ -750,6 +751,20 @@ function gcalLoadToken(){try{const t=JSON.parse(localStorage.getItem(GCAL_LS)||'
 function gcalSaveToken(t){gcalToken=t;try{if(t)localStorage.setItem(GCAL_LS,JSON.stringify(t));else localStorage.removeItem(GCAL_LS)}catch(e){}
  if(t){viewer={name:t.name||viewer.name||'',avatar:t.picture||viewer.avatar||'',email:t.email||viewer.email||''}}
  renderMe()}
+function gcalLoadCache(){try{const c=JSON.parse(localStorage.getItem(GCAL_CACHE)||'null');
+ if(c&&Array.isArray(c.events)&&c.at&&Date.now()-c.at<864e5)return c}catch(e){}return null}
+function gcalSaveCache(evs,who){try{localStorage.setItem(GCAL_CACHE,JSON.stringify({at:Date.now(),who:who||'',events:evs.map(e=>({title:e.title,start:e.start.toISOString(),end:e.end.toISOString(),allDay:!!e.allDay,loc:e.loc||'',people:e.people||[],join:e.join||'',url:e.url||''}))}))}catch(e){}}
+function gcalClearCache(){try{localStorage.removeItem(GCAL_CACHE)}catch(e){}}
+function gcalApplyCache(c){if(!c)return false;
+ cal.events=c.events.map(e=>({...e,start:new Date(e.start),end:new Date(e.end)})).filter(e=>!isNaN(+e.start)&&!isNaN(+e.end));
+ cal.who=c.who||cal.who||'';cal.at=c.at;cal.src='oauth';cal.state='ok';cal.warn='';
+ gcalFillMonths(cal.events);return true}
+function gcalWideRange(){const [a15,b15]=calRange();const [f,b]=typeof gridRange==='function'?gridRange():[new Date(a15),new Date(b15)];
+ const a=new Date(Math.min(+new Date(a15),+f));a.setHours(0,0,0,0);
+ const end=new Date(Math.max(+new Date(b15),+b));
+ return [a.toISOString(),end.toISOString()]}
+function gcalFillMonths(evs){if(typeof gridRange!=='function')return;const [f,b]=gridRange(),k=iso(f);
+ calMonths[k]={state:'ok',events:evs.filter(e=>e.end>f&&e.start<b),at:Date.now()}}
 function openGcalModal(){const id=gcalClientId(),needSetup=!id;document.querySelectorAll('.gcalAdmin').forEach(el=>el.hidden=!needSetup);
  $('gcalClientId').value=id;const signed=!!(gcalToken||gcalLoadToken());
  $('gcalStatus').textContent=signed?('Signed in as '+(viewer.email||viewer.name||cal.who||'Google')+(cal.state==='ok'?' · calendar synced':'')):(cal.state==='loading'?'Signing in…':'Not signed in');
@@ -757,13 +772,16 @@ function openGcalModal(){const id=gcalClientId(),needSetup=!id;document.querySel
  $('gcalModal').hidden=false;if(needSetup)$('gcalClientId').focus()}
 function closeGcalModal(){$('gcalModal').hidden=true}
 function waitGis(ms){return new Promise((res,rej)=>{const t0=Date.now();(function tick(){if(window.google&&google.accounts&&google.accounts.oauth2)return res();if(Date.now()-t0>(ms||10000))return rej(new Error('Google sign-in script did not load'));setTimeout(tick,50)})()})}
-async function requestGcalToken(force){await waitGis();const existing=!force&&gcalLoadToken();
+async function requestGcalToken(force){const existing=!force&&gcalLoadToken();
  if(existing){gcalToken=existing;return existing}
+ await waitGis();
  return new Promise((res,rej)=>{try{
   const cid=gcalClientId();if(!cid)return rej(new Error('Add a Google OAuth Client ID first'));
   const client=google.accounts.oauth2.initTokenClient({client_id:cid,scope:GCAL_SCOPE,hint:GCAL_HINT,prompt:force?'consent':'',
    callback:async resp=>{if(resp.error){rej(Object.assign(new Error(resp.error),{code:'needs_reauth'}));return}
     try{const base={access_token:resp.access_token,expires_at:Date.now()+(resp.expires_in||3600)*1000};
+     const prev=(()=>{try{return JSON.parse(localStorage.getItem(GCAL_LS)||'null')}catch(e){return null}})();
+     if(prev&&prev.name&&prev.email&&prev.picture){const t={...base,email:prev.email,name:prev.name,picture:prev.picture};gcalSaveToken(t);res(t);return}
      const info=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+resp.access_token}}).then(r=>r.ok?r.json():{});
      const t={...base,email:info.email||GCAL_HINT,name:info.name||'',picture:info.picture||''};gcalSaveToken(t);res(t)}catch(e){rej(e)}}});
   client.requestAccessToken({prompt:force?'consent':''})}catch(e){rej(e)}})}
@@ -773,18 +791,26 @@ async function gcalFetch(path,params){const tok=gcalToken||gcalLoadToken();if(!t
  if(r.status===401){gcalSaveToken(null);viewer={name:'',avatar:'',email:''};renderMe();throw Object.assign(new Error('Session expired'),{code:'needs_reauth'})}
  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error((j.error&&j.error.message)||('HTTP '+r.status))}
  return r.json()}
-async function loadGcalApi(range){cal.state='loading';cal.src='oauth';renderNext();renderMe();
- const [a,b]=range||calRange();
- const data=await gcalFetch('calendars/primary/events',{timeMin:new Date(a).toISOString(),timeMax:new Date(b).toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'100'});
- cal.events=normEvents(data);calName(data);
- const who=(viewer.name||'').split(' ')[0]||(viewer.email||gcalToken&&gcalToken.email||'').split('@')[0]||cal.who||'Romy';
- cal.who=who?who[0].toUpperCase()+who.slice(1):'Romy';
- cal.at=Date.now();cal.state='ok';cal.warn='';Object.keys(calMonths||{}).forEach(k=>delete calMonths[k]);
- renderNext();if(typeof renderCal==='function')renderCal();renderMe();
- clearInterval(gcalPoll);gcalPoll=setInterval(()=>{loadGcalApi().catch(()=>{})},300000);return true}
+async function loadGcalApi(opts){const soft=opts&&opts.soft,force=opts&&opts.force;
+ if(gcalInflight&&!force)return gcalInflight;
+ const had=cal.state==='ok'&&cal.events.length;
+ if(!had){cal.state='loading';cal.src='oauth';renderNext();renderMe()}
+ else{cal.src='oauth'}
+ const run=(async()=>{
+  const [timeMin,timeMax]=gcalWideRange();
+  const data=await gcalFetch('calendars/primary/events',{timeMin,timeMax,singleEvents:'true',orderBy:'startTime',maxResults:'250',fields:GCAL_FIELDS});
+  const evs=normEvents(data);cal.events=evs;calName(data);
+  const who=(viewer.name||'').split(' ')[0]||(viewer.email||gcalToken&&gcalToken.email||'').split('@')[0]||cal.who||'Romy';
+  cal.who=who?who[0].toUpperCase()+who.slice(1):'Romy';
+  cal.at=Date.now();cal.state='ok';cal.warn='';gcalFillMonths(evs);gcalSaveCache(evs,cal.who);
+  renderNext();if(typeof renderCal==='function')renderCal();renderMe();
+  clearInterval(gcalPoll);gcalPoll=setInterval(()=>{loadGcalApi({soft:1}).catch(()=>{})},120000);return true})();
+ gcalInflight=run.finally(()=>{gcalInflight=null});
+ try{return await gcalInflight}catch(err){if(had||soft){cal.warn='last sync failed';renderNext();throw err}throw err}}
 async function connectCal(){if(calMcp)return connectCalMcp();
  if(!gcalClientId()){cal.state='setup';renderNext();openGcalModal();toast('Add a real Google OAuth Client ID first');return}
- try{cal.state='loading';renderNext();await requestGcalToken(false);await loadGcalApi();toast('Signed in · Google Calendar synced');closeGcalModal()}
+ try{if(!(cal.state==='ok'&&cal.events.length)){cal.state='loading';renderNext()}
+  await requestGcalToken(false);await loadGcalApi({force:1});toast('Signed in · Google Calendar synced');closeGcalModal()}
  catch(err){const msg=String(err&&err.message||err||'');
   if(!gcalClientId()||/invalid_client|OAuth client was not found|401/i.test(msg)){
    gcalSaveClient('');cal.state='setup';renderNext();openGcalModal();
@@ -792,7 +818,7 @@ async function connectCal(){if(calMcp)return connectCalMcp();
    toast('Google Client ID is missing or invalid — paste a Web client ID from Google Cloud Console');return}
   calFail(err)}}
 async function disconnectGcal(){const tok=gcalLoadToken();if(tok&&window.google&&google.accounts&&google.accounts.oauth2){try{google.accounts.oauth2.revoke(tok.access_token,()=>{})}catch(e){}}
- gcalSaveToken(null);viewer={name:'',avatar:'',email:''};clearInterval(gcalPoll);gcalPoll=null;
+ gcalSaveToken(null);gcalClearCache();viewer={name:'',avatar:'',email:''};clearInterval(gcalPoll);gcalPoll=null;gcalInflight=null;
  cal={state:'setup',events:[],at:null,warn:'',src:'',who:''};Object.keys(calMonths||{}).forEach(k=>delete calMonths[k]);
  renderMe();renderNext();renderCal();toast('Signed out');closeGcalModal()}
 function icsParse(txt){const lines=txt.replace(/\r\n[ \t]/g,'').replace(/\n[ \t]/g,'').split(/\r?\n/);const evs=[];let cur=null;
@@ -830,7 +856,9 @@ async function loadICS(){try{const r=await fetch(ICS_URL,{cache:'no-store'});con
 
 async function initCal(){if(!window.claude||typeof claude.use!=='function'){cal.state='loading';renderNext();
  if(await loadICS()){icsTimer=setInterval(loadICS,300000);return}
- const tok=gcalLoadToken();if(tok){gcalToken=tok;try{await loadGcalApi();return}catch(err){gcalSaveToken(null)}}
+ const tok=gcalLoadToken();if(tok){gcalToken=tok;const cached=gcalLoadCache();
+  if(cached){gcalApplyCache(cached);renderNext();if(typeof renderCal==='function')renderCal();renderMe()}
+  try{await loadGcalApi({soft:!!cached});return}catch(err){if(!cached){gcalSaveToken(null)}else return}}
  cal.state='setup';renderNext();renderMe();return}
  cal.state='loading';renderNext();
  try{calMcp=await claude.use('mcp')}catch(err){calMcp=null}
@@ -932,11 +960,16 @@ $('board').addEventListener('submit',e=>{if(e.target.id!=='colForm')return;e.pre
 let calShow={proj:1,gcal:1,task:1};const calMonths={};
 try{const v=JSON.parse(localStorage.getItem('planify-calshow')||'null');if(v)calShow=Object.assign(calShow,v)}catch(e){}
 function gridRange(){const f=new Date(calM),off=(f.getDay()+6)%7;f.setDate(1-off);f.setHours(0,0,0,0);const b=new Date(f);b.setDate(b.getDate()+42);return [f,b]}
-async function loadCalMonth(){if((cal.src==='ics'||cal.src==='oauth')&&calShow.gcal&&cal.state==='ok'){const [f,b]=gridRange(),k=iso(f);if(calMonths[k])return;
+async function loadCalMonth(){if((cal.src==='ics'||cal.src==='oauth')&&calShow.gcal&&cal.state==='ok'){const [f,b]=gridRange(),k=iso(f);const hit=calMonths[k];
+  if(hit&&hit.state==='ok'&&hit.at&&Date.now()-hit.at<120000)return;
+  if(hit&&hit.state==='loading')return;
   if(cal.src==='ics'){calMonths[k]={state:'ok',events:normEvents({events:icsExpand(f,b)}),at:Date.now()};renderCal();return}
-  if(cal.src==='oauth'){calMonths[k]={state:'loading',events:[],at:null};renderCal();
-   try{const data=await gcalFetch('calendars/primary/events',{timeMin:f.toISOString(),timeMax:b.toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'250'});
-    calMonths[k]={state:'ok',events:normEvents(data),at:Date.now()};renderCal()}catch(err){calMonths[k]={state:'error',events:[],at:null};renderCal()}return}
+  if(cal.src==='oauth'){
+   if(cal.events.length){const local=cal.events.filter(e=>e.end>f&&e.start<b);
+    if(local.length||(hit&&hit.state==='ok')){calMonths[k]={state:'ok',events:local,at:Date.now()};renderCal();return}}
+   calMonths[k]={state:'loading',events:hit&&hit.events||[],at:hit&&hit.at||null};renderCal();
+   try{const data=await gcalFetch('calendars/primary/events',{timeMin:f.toISOString(),timeMax:b.toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'250',fields:GCAL_FIELDS});
+    calMonths[k]={state:'ok',events:normEvents(data),at:Date.now()};renderCal()}catch(err){calMonths[k]={state:'error',events:hit&&hit.events||[],at:null};renderCal()}return}
   return}
  if(!calMcp||!calShow.gcal||cal.state!=='ok')return;
  const [f,b]=gridRange(),k=iso(f);const c=calMonths[k];if(c&&(c.state==='loading'||Date.now()-c.at<(c.state==='ok'?300000:60000)))return;
