@@ -21,10 +21,27 @@ Tasks and projects were copied once from the Notion databases "IT Internal Brief
 
 ## Self-hosted site (planify.lunabeachclubbali.com)
 
-`deploy/` has the nginx config and deploy script. Outside Claude, the Google Calendar connector isn't available, so the site reads your calendar from `/calendar.ics` instead:
+`deploy/` has the nginx config and deploy script.
 
-1. **Protect the site first.** The app contains internal data, and the calendar feed would be public too. Copy `deploy/planify-auth.conf.example` to `/etc/nginx/snippets/planify-auth.conf` and create the password file it names.
-2. **Add the calendar feed.** In Google Calendar, copy your calendar's *Secret address in iCal format*, then copy `deploy/planify-calendar.conf.example` to `/etc/nginx/snippets/planify-calendar.conf` and paste the address into it.
-3. Update `/etc/nginx/sites-available/planify.lunabeachclubbali.com` with the two `include` lines from `deploy/nginx-planify.conf` (the deploy script only installs the config the first time), then run `sudo nginx -t && sudo systemctl reload nginx`.
+### Install as an app (PWA)
 
-Without the feed, Next up still shows project due dates and subscription renewals, and says the calendar isn't connected.
+Planify is a Progressive Web App. On a phone or desktop (Chrome / Edge / Safari):
+
+1. Open `https://planify.lunabeachclubbali.com`
+2. Use **Add to Home Screen** / **Install app**
+3. It opens standalone (no browser chrome), with offline shell caching via `sw.js`
+
+Icons live in `icons/`; the install manifest is `manifest.webmanifest`.
+
+### Google Sign-In + Calendar (recommended)
+
+Use **Sign in with Google** (profile button in the header). Signing in also syncs Google Calendar.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create an OAuth **Web application** client ID and enable the **Google Calendar API**.
+2. Add `https://planify.lunabeachclubbali.com` under Authorized JavaScript origins.
+3. Set the Client ID in `config.js` (see `config.js.example`), or paste it once in the sign-in dialog.
+4. Click the profile button → **Sign in with Google** as `romy@lunabeachclubbali.com`.
+
+### Optional iCal proxy
+
+Alternatively, proxy a private iCal feed to `/calendar.ics`: copy `deploy/planify-calendar.conf.example` to `/etc/nginx/snippets/planify-calendar.conf`, paste the secret iCal address, then `nginx -t && systemctl reload nginx`.
