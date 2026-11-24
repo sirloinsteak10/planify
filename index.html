@@ -987,9 +987,9 @@ function renderCal(){
  document.querySelectorAll('#calSeg [data-cs]').forEach(b=>{const on=!!calShow[b.dataset.cs];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  const [f]=gridRange(),mk=calMonths[iso(f)];
  let note='';
- if(calShow.gcal){if(cal.state==='ok')note=mk&&mk.state==='loading'?'Loading Google Calendar…':mk&&mk.state==='error'?'Showing next two weeks only · couldn\'t load this month':('Google Calendar synced'+(cal.who?' · '+esc(cal.who):''));
+ if(calShow.gcal){if(cal.state==='ok'&&(cal.src==='oauth'||cal.src==='ics'))note=mk&&mk.state==='loading'?'Loading Google Calendar…':mk&&mk.state==='error'?'Showing next two weeks only · couldn\'t load this month':('Google Calendar synced'+(cal.who?' · '+esc(cal.who):''));
   else if(cal.state==='loading')note='Loading Google Calendar…';
-  else if(cal.state==='approval'||cal.state==='setup')note='Sign in with Google to sync your calendar <button data-calconnect>Sign in</button>';
+  else if(cal.state==='approval'||cal.state==='setup'||cal.state==='idle')note='Sign in with Google to sync your calendar <button data-calconnect>Sign in</button>';
   else if(cal.state==='api_off')note='Enable <a href="'+(cal.apiUrl||'https://console.cloud.google.com/apis/library/calendar-json.googleapis.com')+'" target="_blank" rel="noopener">Google Calendar API</a> in Cloud Console, then <button data-calconnect>Retry</button>';
   else if(cal.state==='error')note='Couldn\'t load Google Calendar <button data-calconnect>Retry</button>';
   else if(cal.state==='notconnected')note='Google Calendar isn\'t connected · add it in claude.ai Settings → Connectors';
