@@ -6,6 +6,8 @@
 <title>Planify - Project and Finance Planner for Luna Beach Club</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="config.js"></script>
 <style>
 /* VOICE: quiet, exact, monochrome studio tool.
    IDEA: a roster board on a studio wall, people down the side, hours across, black cards pinned in place.
@@ -43,6 +45,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .ib{width:48px;height:48px;border-radius:50%;border:0;background:var(--card2);display:grid;place-items:center;position:relative;box-shadow:0 1px 0 var(--line);flex:none}
 .ib.dark{background:var(--hero);color:var(--heroInk)}
 .ib .dot{position:absolute;top:2px;right:2px;background:var(--card2);color:var(--ink);font-size:11px;font-weight:700;border-radius:9px;min-width:18px;line-height:18px;text-align:center}
+.ib.on-cal{box-shadow:0 0 0 2px var(--ok),0 1px 0 var(--line)}
+.note button[data-calconnect]{height:32px;border-radius:999px;border:0;padding:0 12px;margin-left:8px;font:600 13px Outfit;cursor:pointer;background:var(--hero);color:var(--heroInk);vertical-align:middle}
 .me{font-weight:700;font-size:14px}
 .me{overflow:visible}.me .meimg{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .me::after{content:"";position:absolute;right:2px;bottom:2px;width:10px;height:10px;border-radius:50%;background:var(--ok);border:2px solid var(--bg)}
@@ -427,6 +431,7 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
   </nav>
   <div class="right">
    <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="q" type="search" placeholder="Search…" aria-label="Search"><kbd>/</kbd></label>
+   <button class="ib" id="gcalBtn" aria-label="Google Calendar settings" title="Google Calendar"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg></button>
    <button class="ib" id="mode" aria-label="Toggle dark mode"><svg class="i" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg></button>
    <div style="position:relative">
     <button class="ib dark" id="bell" aria-label="Notifications"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.5 2H5z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="dot" id="bellN"></span></button>
@@ -525,6 +530,19 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
  </form>
 </div>
 <div class="modal" id="modal2" hidden><form id="form2"><h2 id="m2Title" style="font-size:24px;font-weight:700"></h2><div id="m2Body" style="display:grid;gap:12px"></div><div class="act"><button type="button" class="btn light" id="m2Cancel">Cancel</button><button class="btn" id="m2Ok">Save</button></div></form></div>
+<div class="modal" id="gcalModal" hidden>
+ <form id="gcalForm" style="background:var(--card2);border-radius:24px;padding:24px;width:min(480px,100%);display:grid;gap:12px">
+  <h2 style="font-size:24px;font-weight:700">Google Calendar</h2>
+  <p id="gcalStatus" style="margin:0;font-size:14px;color:var(--mute)"></p>
+  <label>Google OAuth Client ID<input id="gcalClientId" placeholder="123456789-abc.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
+  <p style="margin:0;font-size:13px;color:var(--mute)">Use a Web application client ID from Google Cloud Console. Add <code>https://planify.lunabeachclubbali.com</code> under Authorized JavaScript origins. Sign in as <b>romy@lunabeachclubbali.com</b> when prompted.</p>
+  <div class="act">
+   <button type="button" class="btn light" id="gcalClose">Close</button>
+   <button type="button" class="btn light" id="gcalDisconnect" hidden>Disconnect</button>
+   <button type="submit" class="btn" id="gcalConnect">Connect</button>
+  </div>
+ </form>
+</div>
 <div class="toast" id="toast" hidden><span id="toastT"></span><button id="undo">Undo</button></div>
 
 <script>
@@ -640,9 +658,10 @@ function whenLabel(i){const now=refNow();
  const m=Math.round((i.t-now)/6e4);if(sameDay(i.t,now))return m>=60?`In ${Math.floor(m/60)} h ${m%60} min`:`In ${m} min`;
  return i.t.toLocaleDateString('en-GB',{weekday:'long'})+' · '+hhmm(i.t)}
 function renderNext(){const items=nuItems(),feat=items.find(i=>!i.overdue&&!i.allDay)||items.find(i=>!i.overdue)||items[0],rest=items.filter(i=>i!==feat).slice(0,3),now=refNow();
- const calLine={ok:`Google Calendar synced${cal.at?' '+hhmm(new Date(cal.at)):''}${cal.warn?' · '+esc(cal.warn):''}`,loading:'Loading Google Calendar…',
-  notconnected:'Google Calendar isn\'t connected. Add it in claude.ai Settings → Connectors, then reload.',reauth:'Google Calendar needs reconnecting in claude.ai Settings → Connectors.',
-  blocked:'Your organisation blocks Google Calendar for this page.',unavailable:'Google Calendar isn\'t connected on this site yet.',approval:'Allow this page to read your Google Calendar to see your events here.',
+ const calLine={ok:`Google Calendar synced${cal.at?' '+hhmm(new Date(cal.at)):''}${cal.who?' · '+esc(cal.who):''}${cal.warn?' · '+esc(cal.warn):''}`,loading:'Loading Google Calendar…',
+  notconnected:'Google Calendar isn\'t connected. Add it in claude.ai Settings → Connectors, then reload.',reauth:'Google Calendar needs reconnecting.',
+  blocked:'Your organisation blocks Google Calendar for this page.',unavailable:'Google Calendar isn\'t connected yet.',approval:'Allow this page to read your Google Calendar to see your events here.',
+  setup:'Connect Google Calendar to show events from romy@lunabeachclubbali.com.',
   error:'Couldn\'t load Google Calendar'+(cal.warn?': '+esc(cal.warn):'.'),idle:''}[cal.state]||'';
  const chip=(k,n)=>`<button class="${nuF===k?'on':''}" data-nuf="${k}">${n}</button>`;
  const dotCls=cal.state==='ok'?'ok':cal.state==='loading'?'ld':'';
@@ -661,9 +680,9 @@ function renderNext(){const items=nuItems(),feat=items.find(i=>!i.overdue&&!i.al
   const inner=`<time class="${i.overdue?'red':''}">${col}</time><div style="flex:1">${esc(i.title)}<small>${esc(i.src==='cal'||i.src==='ses'?(i.loc||(i.allDay?'All day':'Calendar')):lab)}</small></div>${go?ic2('chev'):''}`;
   return `<li>${go?`<a href="${esc(go)}"${i.src==='cal'?' target="_blank" rel="noopener"':''}>${inner}</a>`:`<div class="nolink">${inner}</div>`}</li>`}).join('')||'<li><div class="nolink"><small>Nothing else coming up</small></div></li>'}</ul>`;
 
- const calBtn=cal.state==='approval'?'<button class="nb w" data-nact="connect">Connect</button>':cal.state==='error'?'<button class="nb" data-nact="connect">Retry</button>':'';
+ const calBtn=(cal.state==='approval'||cal.state==='setup'||cal.state==='unavailable')?'<button class="nb w" data-nact="connect">Connect</button>':cal.state==='error'||cal.state==='reauth'?'<button class="nb" data-nact="connect">Retry</button>':'';
  if(calLine&&cal.state!=='ok'&&cal.state!=='loading')h+=`<div class="calfoot">${ic2('cal')}<span>${calLine}</span>${calBtn}</div>`;
- $('next').innerHTML=h}
+ $('next').innerHTML=h;syncGcalBtn()}
 $('next').addEventListener('click',async e=>{const f=e.target.closest('[data-nuf]');if(f){nuF=f.dataset.nuf;renderNext();return}
  const b=e.target.closest('[data-nact]');if(!b)return;const a=b.dataset.nact,id=b.dataset.id;
  if(a==='connect')return connectCal();snap();
@@ -678,10 +697,10 @@ function calFail(err){const c=err&&err.code;
  else if(c==='server_not_connected'||c==='selection_required'||c==='server_not_found'){cal.state='notconnected';cal.events=[]}
  else if(c==='approval_required'||c==='not_in_manifest'){cal.state='approval';cal.events=[]}
  else if(c==='blocked_by_policy'){cal.state='blocked';cal.events=[]}
- else if(c==='not_granted'||c==='capability_disabled'||c==='capability_removed'){cal.state='unavailable';cal.events=[]}
+ else if(c==='not_granted'||c==='capability_disabled'||c==='capability_removed'){cal.state='setup';cal.events=[]}
  else if(cal.state==='ok'&&cal.events.length)cal.warn='last sync failed';
- else{cal.state='error';cal.warn=(err&&err.code==='tool_error'&&err.message)?String(err.message).slice(0,80):''}
- renderNext();renderCal()}
+ else{cal.state='error';cal.warn=(err&&err.code==='tool_error'&&err.message)?String(err.message).slice(0,80):(err&&err.message?String(err.message).slice(0,80):'')}
+ renderNext();renderCal();syncGcalBtn()}
 const locISO=d=>iso(d)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':00';
 function calRange(){const a=new Date();a.setHours(0,0,0,0);const b=new Date(a);b.setDate(b.getDate()+15);return [locISO(a),locISO(b)]}
 async function buildCalInput(ra){const [a,b]=ra||calRange();let input={startTime:a,endTime:b,pageSize:100,orderBy:'startTime'};
@@ -694,7 +713,7 @@ async function buildCalInput(ra){const [a,b]=ra||calRange();let input={startTime
  return input}
 function watchCal(){if(calUnsub){calUnsub();calUnsub=null}
  calUnsub=calMcp.watchTool(GCAL,GTOOL,calInput,ev=>{if(ev.type==='data'){cal.events=normEvents(ev.result.payload);calName(ev.result.payload);cal.at=(ev.result.cache&&ev.result.cache.storedAt)||Date.now();cal.state='ok';cal.warn='';renderNext();renderCal()}else calFail(ev.error)},{cache:{staleTime:120000,gcTime:3600000},refetchInterval:300000})}
-async function connectCal(){if(!calMcp)return;cal.state='loading';renderNext();
+async function connectCalMcp(){if(!calMcp)return;cal.state='loading';renderNext();
  try{let r;try{r=await calMcp.callTool(GCAL,GTOOL,calInput)}catch(err){if(err&&err.code==='tool_error'&&!calSchema){calInput=await buildCalInput();r=await calMcp.callTool(GCAL,GTOOL,calInput)}else throw err}
   cal.events=normEvents(r.payload);calName(r.payload);cal.at=Date.now();cal.state='ok';cal.warn='';renderNext();if(!calSchema){calInput=await buildCalInput()}watchCal()}catch(err){calFail(err)}}
 let viewer={name:'',avatar:''};
@@ -703,8 +722,51 @@ async function initUser(){if(!window.claude||typeof claude.use!=='function')retu
  const b=$('meBtn');b.textContent='';
  if(viewer.avatar){const img=document.createElement('img');img.src=viewer.avatar;img.alt='';img.className='meimg';b.appendChild(img)}else{const s=document.createElement('span');s.textContent=initials(viewer.name||'You');b.appendChild(s)}
  b.setAttribute('aria-label','Your profile: '+(viewer.name||'you'));b.title=viewer.name?'Signed in as '+viewer.name:'Signed in';renderNext()}
-// ---- Google Calendar via private iCal feed (for the self-hosted site) ----
-const ICS_URL='calendar.ics';let icsEvents=null,icsTimer=null;
+// ---- Google Calendar: OAuth (self-hosted) + private iCal feed + Claude MCP ----
+const ICS_URL='calendar.ics',GCAL_SCOPE='https://www.googleapis.com/auth/calendar.readonly',GCAL_HINT='romy@lunabeachclubbali.com';
+const GCAL_LS='planify-gcal';let icsEvents=null,icsTimer=null,gcalToken=null,gcalPoll=null;
+function gcalClientId(){try{const s=localStorage.getItem('planify-gcal-client');if(s)return s.trim()}catch(e){}
+ return (window.PLANIFY_GOOGLE_CLIENT_ID||window.GOOGLE_CLIENT_ID||'').trim()}
+function gcalSaveClient(id){try{if(id)localStorage.setItem('planify-gcal-client',id);else localStorage.removeItem('planify-gcal-client')}catch(e){}}
+function gcalLoadToken(){try{const t=JSON.parse(localStorage.getItem(GCAL_LS)||'null');if(t&&t.access_token&&t.expires_at>Date.now()+60e3)return t}catch(e){}return null}
+function gcalSaveToken(t){gcalToken=t;try{if(t)localStorage.setItem(GCAL_LS,JSON.stringify(t));else localStorage.removeItem(GCAL_LS)}catch(e){}syncGcalBtn()}
+function syncGcalBtn(){const b=$('gcalBtn');if(!b)return;b.classList.toggle('on-cal',cal.state==='ok'&&(cal.src==='oauth'||cal.src==='ics'));b.title=cal.state==='ok'?(cal.who?('Google Calendar · '+cal.who):'Google Calendar connected'):'Connect Google Calendar'}
+function openGcalModal(){const id=gcalClientId();$('gcalClientId').value=id;
+ const connected=cal.state==='ok'&&cal.src==='oauth';
+ $('gcalStatus').textContent=connected?('Connected'+(cal.who?' as '+cal.who:'')+(cal.at?' · synced '+hhmm(new Date(cal.at)):'')):(cal.state==='loading'?'Connecting…':'Not connected — sign in with '+GCAL_HINT);
+ $('gcalDisconnect').hidden=!connected;$('gcalConnect').textContent=connected?'Reconnect':'Connect';
+ $('gcalModal').hidden=false;$('gcalClientId').focus()}
+function closeGcalModal(){$('gcalModal').hidden=true}
+function waitGis(ms){return new Promise((res,rej)=>{const t0=Date.now();(function tick(){if(window.google&&google.accounts&&google.accounts.oauth2)return res();if(Date.now()-t0>(ms||10000))return rej(new Error('Google sign-in script did not load'));setTimeout(tick,50)})()})}
+async function requestGcalToken(force){await waitGis();const existing=!force&&gcalLoadToken();
+ if(existing){gcalToken=existing;return existing}
+ return new Promise((res,rej)=>{try{
+  const cid=gcalClientId();if(!cid)return rej(new Error('Add a Google OAuth Client ID first'));
+  const client=google.accounts.oauth2.initTokenClient({client_id:cid,scope:GCAL_SCOPE,hint:GCAL_HINT,prompt:force?'consent':'',
+   callback:resp=>{if(resp.error){rej(Object.assign(new Error(resp.error),{code:'needs_reauth'}));return}
+    const t={access_token:resp.access_token,expires_at:Date.now()+(resp.expires_in||3600)*1000,email:GCAL_HINT};gcalSaveToken(t);res(t)}});
+  client.requestAccessToken({prompt:force?'consent':''})}catch(e){rej(e)}})}
+async function gcalFetch(path,params){const tok=gcalToken||gcalLoadToken();if(!tok)throw Object.assign(new Error('Not connected'),{code:'needs_reauth'});
+ const u=new URL('https://www.googleapis.com/calendar/v3/'+path);Object.entries(params||{}).forEach(([k,v])=>{if(v!=null)u.searchParams.set(k,v)});
+ const r=await fetch(u,{headers:{Authorization:'Bearer '+tok.access_token}});
+ if(r.status===401){gcalSaveToken(null);throw Object.assign(new Error('Session expired'),{code:'needs_reauth'})}
+ if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error((j.error&&j.error.message)||('HTTP '+r.status))}
+ return r.json()}
+async function loadGcalApi(range){cal.state='loading';cal.src='oauth';renderNext();syncGcalBtn();
+ const [a,b]=range||calRange();
+ const data=await gcalFetch('calendars/primary/events',{timeMin:new Date(a).toISOString(),timeMax:new Date(b).toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'100'});
+ cal.events=normEvents(data);calName(data);let who=(gcalToken&&gcalToken.email?gcalToken.email.split('@')[0]:'')||cal.who||'Romy';
+ cal.who=who?who[0].toUpperCase()+who.slice(1):'Romy';
+ cal.at=Date.now();cal.state='ok';cal.warn='';Object.keys(calMonths||{}).forEach(k=>delete calMonths[k]);
+ renderNext();if(typeof renderCal==='function')renderCal();syncGcalBtn();
+ clearInterval(gcalPoll);gcalPoll=setInterval(()=>{loadGcalApi().catch(()=>{})},300000);return true}
+async function connectCal(){if(calMcp)return connectCalMcp();
+ if(!gcalClientId()){cal.state='setup';renderNext();openGcalModal();return}
+ try{cal.state='loading';renderNext();await requestGcalToken(false);await loadGcalApi();toast('Google Calendar connected');closeGcalModal()}
+ catch(err){if(!gcalClientId()){cal.state='setup';renderNext();openGcalModal()}else calFail(err)}}
+async function disconnectGcal(){const tok=gcalLoadToken();if(tok&&window.google&&google.accounts&&google.accounts.oauth2){try{google.accounts.oauth2.revoke(tok.access_token,()=>{})}catch(e){}}
+ gcalSaveToken(null);clearInterval(gcalPoll);gcalPoll=null;cal={state:'setup',events:[],at:null,warn:'',src:'',who:''};Object.keys(calMonths||{}).forEach(k=>delete calMonths[k]);
+ renderNext();renderCal();syncGcalBtn();toast('Google Calendar disconnected');closeGcalModal()}
 function icsParse(txt){const lines=txt.replace(/\r\n[ \t]/g,'').replace(/\n[ \t]/g,'').split(/\r?\n/);const evs=[];let cur=null;
  for(const l of lines){if(l==='BEGIN:VEVENT'){cur={ex:[]};continue}if(l==='END:VEVENT'){if(cur)evs.push(cur);cur=null;continue}if(!cur)continue;
   const i=l.indexOf(':');if(i<0)continue;const head=l.slice(0,i),val=l.slice(i+1),[name,...params]=head.split(';');const P={};params.forEach(p=>{const [k,v]=p.split('=');P[k]=v});
@@ -733,15 +795,18 @@ function icsExpand(a,b){if(!icsEvents)return [];const out=[],over=new Set(icsEve
     if((until&&s>until)||n>=count||s>b)break;n++;if(ok(s))push(s)}}}
  return out}
 async function loadICS(){try{const r=await fetch(ICS_URL,{cache:'no-store'});const t=r.ok?await r.text():'';
- if(!t.includes('BEGIN:VCALENDAR')){if(cal.src!=='ics'){cal.state='unavailable';renderNext()}return false}
+ if(!t.includes('BEGIN:VCALENDAR'))return false;
  icsEvents=icsParse(t);cal.src='ics';const a=new Date();a.setHours(0,0,0,0);const b=new Date(a);b.setDate(b.getDate()+15);
- cal.events=normEvents({events:icsExpand(a,b)});cal.at=Date.now();cal.state='ok';cal.warn='';Object.keys(calMonths||{}).forEach(k=>delete calMonths[k]);renderNext();if(typeof renderCal==='function')renderCal();return true}
- catch(e){if(cal.src!=='ics'){cal.state='unavailable';renderNext()}return false}}
+ cal.events=normEvents({events:icsExpand(a,b)});cal.at=Date.now();cal.state='ok';cal.warn='';Object.keys(calMonths||{}).forEach(k=>delete calMonths[k]);renderNext();if(typeof renderCal==='function')renderCal();syncGcalBtn();return true}
+ catch(e){return false}}
 
-async function initCal(){if(!window.claude||typeof claude.use!=='function'){cal.state='loading';renderNext();if(await loadICS())icsTimer=setInterval(loadICS,300000);return}
+async function initCal(){if(!window.claude||typeof claude.use!=='function'){cal.state='loading';renderNext();
+ if(await loadICS()){icsTimer=setInterval(loadICS,300000);return}
+ const tok=gcalLoadToken();if(tok){gcalToken=tok;try{await loadGcalApi();return}catch(err){gcalSaveToken(null)}}
+ cal.state='setup';renderNext();syncGcalBtn();return}
  cal.state='loading';renderNext();
  try{calMcp=await claude.use('mcp')}catch(err){calMcp=null}
- if(!calMcp){cal.state='unavailable';renderNext();return}
+ if(!calMcp){if(await loadICS()){icsTimer=setInterval(loadICS,300000);return}cal.state='setup';renderNext();return}
  let lt;try{lt=await calMcp.listTools(GCAL)}catch(err){return calFail(err)}
  const sv=(lt.servers||[]).find(s=>s.server===GCAL);
  if(!sv||!sv.tools.length){cal.state='notconnected';renderNext();return}
@@ -838,7 +903,12 @@ $('board').addEventListener('submit',e=>{if(e.target.id!=='colForm')return;e.pre
 let calShow={proj:1,gcal:1,task:1};const calMonths={};
 try{const v=JSON.parse(localStorage.getItem('planify-calshow')||'null');if(v)calShow=Object.assign(calShow,v)}catch(e){}
 function gridRange(){const f=new Date(calM),off=(f.getDay()+6)%7;f.setDate(1-off);f.setHours(0,0,0,0);const b=new Date(f);b.setDate(b.getDate()+42);return [f,b]}
-async function loadCalMonth(){if(cal.src==='ics'&&calShow.gcal&&cal.state==='ok'){const [f,b]=gridRange(),k=iso(f);if(!calMonths[k]){calMonths[k]={state:'ok',events:normEvents({events:icsExpand(f,b)}),at:Date.now()};renderCal()}return}
+async function loadCalMonth(){if((cal.src==='ics'||cal.src==='oauth')&&calShow.gcal&&cal.state==='ok'){const [f,b]=gridRange(),k=iso(f);if(calMonths[k])return;
+  if(cal.src==='ics'){calMonths[k]={state:'ok',events:normEvents({events:icsExpand(f,b)}),at:Date.now()};renderCal();return}
+  if(cal.src==='oauth'){calMonths[k]={state:'loading',events:[],at:null};renderCal();
+   try{const data=await gcalFetch('calendars/primary/events',{timeMin:f.toISOString(),timeMax:b.toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'250'});
+    calMonths[k]={state:'ok',events:normEvents(data),at:Date.now()};renderCal()}catch(err){calMonths[k]={state:'error',events:[],at:null};renderCal()}return}
+  return}
  if(!calMcp||!calShow.gcal||cal.state!=='ok')return;
  const [f,b]=gridRange(),k=iso(f);const c=calMonths[k];if(c&&(c.state==='loading'||Date.now()-c.at<(c.state==='ok'?300000:60000)))return;
  calMonths[k]={state:'loading',events:c?c.events:[],at:0};
@@ -855,13 +925,13 @@ function renderCal(){
  document.querySelectorAll('#calSeg [data-cs]').forEach(b=>{const on=!!calShow[b.dataset.cs];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  const [f]=gridRange(),mk=calMonths[iso(f)];
  let note='';
- if(calShow.gcal){if(cal.state==='ok')note=mk&&mk.state==='loading'?'Loading Google Calendar…':mk&&mk.state==='error'?'Showing next two weeks only · couldn\'t load this month':'Google Calendar synced';
+ if(calShow.gcal){if(cal.state==='ok')note=mk&&mk.state==='loading'?'Loading Google Calendar…':mk&&mk.state==='error'?'Showing next two weeks only · couldn\'t load this month':('Google Calendar synced'+(cal.who?' · '+esc(cal.who):''));
   else if(cal.state==='loading')note='Loading Google Calendar…';
-  else if(cal.state==='approval')note='Allow this page to read your Google Calendar <button data-calconnect>Connect</button>';
+  else if(cal.state==='approval'||cal.state==='setup')note='Connect Google Calendar for romy@lunabeachclubbali.com <button data-calconnect>Connect</button>';
   else if(cal.state==='error')note='Couldn\'t load Google Calendar <button data-calconnect>Retry</button>';
   else if(cal.state==='notconnected')note='Google Calendar isn\'t connected · add it in claude.ai Settings → Connectors';
-  else if(cal.state==='reauth')note='Google Calendar needs reconnecting in claude.ai Settings → Connectors';
-  else if(cal.state==='unavailable')note='Google Calendar events show when this page is open in Claude';}
+  else if(cal.state==='reauth')note='Google Calendar needs reconnecting <button data-calconnect>Reconnect</button>';
+  else if(cal.state==='unavailable')note='Connect Google Calendar <button data-calconnect>Connect</button>';}
  $('calNote').innerHTML=note;
  let h=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dn">${d}</div>`).join('');
  const t0=iso(today);
@@ -883,6 +953,12 @@ function renderCal(){
 }
 $('calSeg').addEventListener('click',e=>{const b=e.target.closest('[data-cs]');if(!b)return;calShow[b.dataset.cs]=calShow[b.dataset.cs]?0:1;try{localStorage.setItem('planify-calshow',JSON.stringify(calShow))}catch(err){}renderCal()});
 $('calNote').addEventListener('click',e=>{if(e.target.closest('[data-calconnect]'))connectCal()});
+$('gcalBtn').onclick=()=>openGcalModal();
+$('gcalClose').onclick=closeGcalModal;
+$('gcalDisconnect').onclick=()=>disconnectGcal();
+$('gcalModal').addEventListener('click',e=>{if(e.target.id==='gcalModal')closeGcalModal()});
+$('gcalForm').addEventListener('submit',async e=>{e.preventDefault();const id=$('gcalClientId').value.trim();if(!id){toast('Paste your Google OAuth Client ID');return}
+ gcalSaveClient(id);await connectCal()});
 const STAGES=['Brief','Concept','Developed','Technical','On site','Handover'],NSTAT=['Not started','In progress','Done'];
 const PCATS=['IT Operational','IT Development'];
 const cats=()=>[...new Set([...PCATS,...S.projects.map(p=>p.cat).filter(c=>c&&c!=='IT')])];
@@ -1080,7 +1156,7 @@ document.querySelector('#form .seg').addEventListener('click',e=>{const b=e.targ
 $('newBtn').onclick=()=>openM('task');
 $('mCancel').onclick=()=>$('modal').hidden=true;
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').hidden=true});
-addEventListener('keydown',e=>{if(e.key==='Escape'){$('modal').hidden=true;$('modal2').hidden=true;$('notes').hidden=true}
+addEventListener('keydown',e=>{if(e.key==='Escape'){$('modal').hidden=true;$('modal2').hidden=true;$('gcalModal').hidden=true;$('notes').hidden=true}
  if(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
 $('form').addEventListener('submit',e=>{e.preventDefault();const t=$('fTitle').value.trim();if(!t)return;snap();
  const id=Date.now(),who=$('fWho').value,tyv=$('fType').value;
