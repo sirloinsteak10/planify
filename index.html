@@ -27,6 +27,7 @@
 html[data-mode=dark]{--bg:#121212;--card:#1b1b1b;--card2:#232323;--line:#2c2c2c;--ink:#f1f1ee;--mute:#9a9a95;--soft:#333;--hero:#f1f1ee;--heroInk:#111;--blk:#f1f1ee;--blkInk:#111}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;transition:background .2s}
+@media(display-mode:standalone){body{padding-top:env(safe-area-inset-top,0px)}}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -442,7 +443,7 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
 @media(max-width:600px){.kpi svg.spark{display:none}.right .btn span{display:none}.right .btn{width:48px;padding:0;justify-content:center}.pop{width:calc(100vw - 28px);right:-100px}.headR{width:100%}}
 /* —— phone layout —— */
 @media(max-width:700px){
- .wrap{padding:12px 12px 88px}
+ .wrap{padding:calc(28px + env(safe-area-inset-top,0px)) 14px calc(88px + env(safe-area-inset-bottom,0px))}
  .top{gap:8px;row-gap:10px;margin-bottom:18px}
  .brand{gap:8px}.logo{width:36px;height:36px}.brand b{font-size:17px}.brand small{display:none}
  .right{gap:6px}.ib,.right .btn{width:40px;height:40px}.me{font-size:12px}
