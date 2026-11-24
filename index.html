@@ -350,22 +350,20 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
 @media(max-width:600px){.ptitle{width:100%}.ptool .psearch{max-width:none}}
 
 /* compact project cards */
-.pgrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-.pc{padding:18px 18px 14px;border-radius:18px;gap:0;background:var(--card2);box-shadow:0 0 0 1px var(--line)}
-.pc .pt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
-.pc .code{font-size:12.5px;font-weight:600;letter-spacing:.03em}
-.pc .dueF{font-size:13px;font-weight:600;color:var(--mute);gap:0}
+.pgrid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.pc{padding:12px 14px;border-radius:14px;gap:0;background:var(--card2);box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;min-height:0}
+.pc .pt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.pc .code{font-size:11.5px;font-weight:600;letter-spacing:.03em;color:var(--mute);white-space:nowrap;flex:none}
+.pc .dueF{font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap;flex:none}
 .pc .dueF.soon{color:#b7791f}.pc .dueF.late{color:#c0392b}
-.pc h3{font-size:17px;font-weight:600;line-height:1.3;margin:0 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.pc .cl{font-size:13.5px;color:var(--mute);margin:0 0 12px}
-.pprog{height:6px;border-radius:6px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}
-.pprog i{display:block;height:100%;border-radius:6px;background:var(--ink)}.pprog i.ok{background:#3fb950}
-.psub{font-size:13px;color:var(--mute);margin:6px 0 12px}
-.pf{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px}
-.psel{border:0;border-radius:999px;background:var(--card);height:34px;padding:0 12px;font:600 13.5px Outfit;color:var(--ink);max-width:60%}
-.ptl{display:flex;align-items:center;gap:8px;min-width:0}
-.pcat{border:0;border-radius:999px;background:var(--card);height:28px;padding:0 8px;font:600 12.5px Outfit;color:var(--ink);max-width:150px}.pcat.unset{color:var(--mute);box-shadow:inset 0 0 0 1px var(--line);background:none}
-.plk{display:flex;gap:10px}.plk a{font-size:13px;font-weight:600;color:var(--mute);text-decoration:none}.plk a:hover{color:var(--ink)}
+.pc h3{font-size:15px;font-weight:600;line-height:1.25;margin:0 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pc .cl{font-size:12.5px;color:var(--mute);margin:0 0 10px;line-height:1.35}
+.pprog{height:3px;border-radius:3px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden;margin-bottom:10px}
+.pprog i{display:block;height:100%;border-radius:3px;background:var(--ink)}.pprog i.ok{background:#3fb950}
+.pf{display:flex;align-items:center;gap:8px;margin-top:auto}
+.psel{border:0;border-radius:999px;background:var(--card);height:28px;padding:0 10px;font:600 12.5px Outfit;color:var(--ink);max-width:100%;box-shadow:inset 0 0 0 1px var(--line)}
+.ptl{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+.pcat{border:0;border-radius:999px;background:var(--card);height:24px;padding:0 8px;font:600 11.5px Outfit;color:var(--ink);min-width:0;max-width:100%;flex:1}.pcat.unset{color:var(--mute);box-shadow:inset 0 0 0 1px var(--line);background:none}
 /* tables */
 .tw{overflow-x:auto;margin:0 -6px}
 .tbl{width:100%;border-collapse:collapse;font-size:15px}
@@ -485,7 +483,7 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
   <div class="pbarrow">
    <label class="psearch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="pq" type="search" placeholder="Search projects or clients" aria-label="Search projects"></label>
    <div class="cats" id="cats"></div>
-   <select id="psort" aria-label="Sort projects"><option value="due">Due soonest</option><option value="prog">Most progress</option><option value="fee">Fee used</option><option value="name">Name A–Z</option></select>
+   <select id="psort" aria-label="Sort projects"><option value="due">Due soonest</option><option value="prog">Most progress</option><option value="name">Name A–Z</option></select>
   </div>
   <div class="pgrid" id="pgrid"></div>
  </section>
@@ -521,7 +519,7 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
   <h2 id="mTitle" style="font-size:24px;font-weight:700">New</h2>
   <div class="seg" role="group"><button type="button" data-k="task" class="on">Task</button><button type="button" data-k="project">Project</button></div>
   <label>Title<input id="fTitle" required maxlength="60"></label>
-  <div id="fProjF" hidden style="display:grid;gap:12px"><label>Client<input id="fClient" maxlength="40"></label><label>Category<select id="fCat"><option>IT Operational</option><option>IT Development</option></select></label><label>Fee (IDR)<input id="fFee" type="number" min="0" step="1000000" value="0"></label></div>
+  <div id="fProjF" hidden style="display:grid;gap:12px"><label>Client<input id="fClient" maxlength="40"></label><label>Category<select id="fCat"><option>IT Operational</option><option>IT Development</option></select></label></div>
   <label><span id="fWhoL">Person</span><select id="fWho"></select></label>
   <label id="fTypeL">Type<select id="fType"></select></label>
   <div id="fTaskF" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>Due<input id="fDue" type="date"></label><label id="fStatusL">Status<select id="fStatus"></select></label></div>
@@ -966,28 +964,25 @@ let pCat='All',pQuery='',pSort='due';
 const eur=n=>Math.round(n).toLocaleString('en-US')+' IDR';
 function renderProjects(){
  const liveP=S.projects.filter(p=>p.p<100);
- const feeT=liveP.reduce((a,p)=>a+p.fee,0),ip=S.projects.filter(p=>p.ns==='In progress').length,od=liveP.filter(p=>p.e<iso(today)).length;
- $('pSum').textContent=`${liveP.length} live`+(feeT?` · ${eur(feeT)} in fees`:` · ${ip} in progress · ${od} past end date`);
+ const ip=S.projects.filter(p=>p.ns==='In progress').length,od=liveP.filter(p=>p.e<iso(today)).length;
+ $('pSum').textContent=`${liveP.length} live · ${ip} in progress · ${od} past end date`;
  $('cats').innerHTML=['All',...cats()].map(c=>`<button class="${c===pCat?'on':''}" data-cat="${c}">${c}<span>${c==='All'?S.projects.length:S.projects.filter(p=>p.cat===c).length}</span></button>`).join('');
  const q=(pQuery||query);
  let ps=S.projects.filter(p=>(pCat==='All'||p.cat===pCat)&&(!q||(p.n+' '+p.c+' '+p.code+' '+p.area).toLowerCase().includes(q)));
- const sorts={due:(a,b)=>(a.p>=100)-(b.p>=100)||(a.e<b.e?-1:1),prog:(a,b)=>b.p-a.p,fee:(a,b)=>b.fu-a.fu,name:(a,b)=>a.n.localeCompare(b.n)};
- ps.sort(sorts[pSort]);
- const darkId=[...S.projects].filter(p=>p.p<100).sort(sorts.due)[0]?.id;
- const C=2*Math.PI*36;
+ const sorts={due:(a,b)=>(a.p>=100)-(b.p>=100)||(a.e<b.e?-1:1),prog:(a,b)=>b.p-a.p,name:(a,b)=>a.n.localeCompare(b.n)};
+ ps.sort(sorts[pSort]||sorts.due);
  const yr=String(today.getFullYear()),fdy=s=>s.slice(0,4)===yr?fmtD(s):pd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
  $('pgrid').innerHTML=ps.map(p=>{const left=dd(p.e,iso(today)),done=p.p>=100;
-  const dueT=done?'Done':left<0?`${-left}d overdue`:left===0?'Due today':left<=7?`Due in ${left}d`:'Due '+fmtD(p.e);
-  const sub=p.ns?(p.ns==='In progress'?`${p.p}% of time elapsed`:p.ns==='Done'?'Completed':`${dd(p.e,p.s)+1} days planned`):`Stage ${p.st} of 6 · ${STAGES[p.st-1]} · ${p.p}%`;
+  const dueT=done?'Done':left<0?`${-left}d overdue`:left===0?'Due today':left<=7?`Due in ${left}d`:`Due ${fmtD(p.e)}`;
+  const meta=`${fdy(p.s)} → ${fdy(p.e)} · ${dd(p.e,p.s)+1}d`;
   const ctl=p.ns?`<select class="psel" data-pns="${p.id}" aria-label="Status of ${esc(p.n)}">${NSTAT.map(s=>`<option${s===p.ns?' selected':''}>${s}</option>`).join('')}</select>`
    :`<select class="psel" data-pst="${p.id}" aria-label="Stage of ${esc(p.n)}">${STAGES.map((s,i)=>`<option value="${i+1}"${i+1===p.st?' selected':''}>${s}</option>`).join('')}</select>`;
   return `<article class="pc" data-id="${p.id}">
   <div class="pt"><span class="ptl"><span class="code">${esc(p.code)}</span><select class="pcat${PCATS.includes(p.cat)?'':' unset'}" data-pcat="${p.id}" aria-label="Category of ${esc(p.n)}">${PCATS.includes(p.cat)?'':'<option value="" selected>Category</option>'}${[...new Set([...PCATS,...(p.cat&&p.cat!=='IT'&&!PCATS.includes(p.cat)?[p.cat]:[])])].map(c=>`<option${c===p.cat?' selected':''}>${esc(c)}</option>`).join('')}</select></span><span class="dueF${!done&&left<0?' late':left<=7&&!done?' soon':''}">${dueT}</span></div>
   <h3>${esc(p.n)}</h3>
-  <div class="cl">${fdy(p.s)} → ${fdy(p.e)}${p.c&&!p.ns?' · '+esc(p.c):''}</div>
-  <div class="pprog"><i class="${done?'ok':''}" style="width:${p.p}%"></i></div>
-  <div class="psub">${esc(sub)}${p.fee?` · fee ${p.fu}% used`:''}</div>
-  <div class="pf">${ctl}<span class="plk">${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener">Notion ↗</a>`:''}${p.link?`<a href="${esc(p.link)}" target="_blank" rel="noopener">App ↗</a>`:''}</span></div>
+  <div class="cl">${esc(meta)}</div>
+  <div class="pprog"><i class="${done?'ok':''}" style="width:${Math.max(0,Math.min(100,p.p))}%"></i></div>
+  <div class="pf">${ctl}</div>
   </article>`}).join('')||(S.projects.length?'<div class="empty">No projects match</div>':'<div class="empty">No projects yet. Use <b>New project</b> to add your first one.</div>');
 }
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(b){pCat=b.dataset.cat;renderProjects()}});
@@ -997,7 +992,7 @@ $('pgrid').addEventListener('change',e=>{const pc=e.target.closest('[data-pcat]'
  const g=e.target.closest('[data-pst]');if(g){const p=S.projects.find(x=>x.id==g.dataset.pst);snap();p.st=+g.value;save();renderAll();toast(`${p.n}: ${STAGES[p.st-1]}`);return}
  const s=e.target.closest('[data-pns]');if(!s)return;const p=S.projects.find(x=>x.id==s.dataset.pns);snap();p.ns=s.value;save();renderAll();toast(`${p.n}: ${p.ns}`)});
 $('pgrid').addEventListener('click',e=>{const d=e.target.closest('[data-st]');if(!d)return;const p=S.projects.find(x=>x.id==d.closest('.pc').dataset.id);snap();p.st=+d.dataset.st;if(p.st===6&&p.p<90)p.p=90;save();renderAll();toast(`${p.n}: ${STAGES[p.st-1]}`)});
-$('pCopy').addEventListener('click',async()=>{const rows=[['Code','Project','Client','Category','Stage','Progress %','Fee','Fee used %','Due'],...S.projects.map(p=>[p.code,p.n,p.c,p.cat,STAGES[p.st-1],p.p,p.fee,p.fu,p.e])];
+$('pCopy').addEventListener('click',async()=>{const rows=[['Code','Project','Client','Category','Status','Progress %','Due'],...S.projects.map(p=>[p.code,p.n,p.c,p.cat,p.ns||STAGES[p.st-1],p.p,p.e])];
  const csv=rows.map(r=>r.map(v=>/[",]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\n');
  try{await navigator.clipboard.writeText(csv);toast('Projects copied as CSV')}catch(err){toast('Copy was blocked by the browser')}});
 let subF='all',subSort='name',purF='all',openMenu=null;
@@ -1160,7 +1155,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){$('modal').hidden=true;$('mo
  if(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
 $('form').addEventListener('submit',e=>{e.preventDefault();const t=$('fTitle').value.trim();if(!t)return;snap();
  const id=Date.now(),who=$('fWho').value,tyv=$('fType').value;
- if(kind==='project'){const n=S.projects.reduce((a,p)=>Math.max(a,parseInt(p.code.slice(3))||0),200)+1;S.projects.push({id,n:t,c:$('fClient').value.trim()||'New client',lead:who,s:iso(today),e:$('fDue').value||dOff(30),p:0,code:'NL-'+n,cat:$('fCat').value,area:'',st:1,fee:+$('fFee').value||0,fu:0,team:[who]});toast('Project created')}
+ if(kind==='project'){const n=S.projects.reduce((a,p)=>Math.max(a,parseInt(p.code.slice(3))||0),200)+1;S.projects.push({id,n:t,c:$('fClient').value.trim()||'New client',lead:who,s:iso(today),e:$('fDue').value||dOff(30),p:0,code:'NL-'+n,cat:$('fCat').value,area:'',st:1,fee:0,fu:0,team:[who],ns:'Not started'});toast('Project created')}
  else if(kind==='task'){S.tasks.push({id,t,col:$('fStatus').value||'todo',who,due:$('fDue').value||dOff(0),ty:tyv});toast('Task added')}
  else{const [H,M]=($('fStart').value||'10:00').split(':').map(Number),d=Math.max(.25,Math.min(8,+$('fDur').value||1)),s=Math.max(START,Math.min(START+SPAN-d,H+Math.round(M/15)/4));S.sessions.push({id,who,s,d,t,ty:tyv});toast('Session booked at '+hm(s))}
  save();renderAll();$('modal').hidden=true});
