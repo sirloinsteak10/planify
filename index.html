@@ -23,12 +23,12 @@ h1,h2,h3{margin:0}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .wrap{max-width:1360px;margin:0 auto;padding:18px clamp(14px,2.4vw,32px) 48px}
 /* top bar */
-.top{display:flex;align-items:center;gap:12px;margin-bottom:34px}
+.top{display:flex;align-items:center;flex-wrap:wrap;gap:12px;row-gap:14px;margin-bottom:34px}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto;flex:none}
 .logo{width:44px;height:44px;border-radius:50%;background:var(--hero);color:var(--heroInk);display:grid;place-items:center}
 .brand b{display:block;font-size:20px;font-weight:800;line-height:1.1}
 .brand small{font-size:13px;color:var(--mute)}
-.nav{flex:0 1 auto;min-width:0;max-width:100%;display:flex;align-items:center;gap:4px;background:var(--card2);border-radius:999px;padding:4px;box-shadow:0 1px 0 var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.nav{order:3;width:100%;flex:1 1 100%;min-width:0;display:flex;align-items:center;gap:4px;background:var(--card2);border-radius:999px;padding:4px;box-shadow:0 1px 0 var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .nav::-webkit-scrollbar{display:none}
 .nav a{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;min-width:max-content;height:40px;padding:0 14px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:500;white-space:nowrap;line-height:1;opacity:.8}
 .nav a .i{display:block}
@@ -407,8 +407,6 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
 .note{font-size:13px;color:var(--mute);margin-top:24px}
 [hidden]{display:none!important}
 @media(max-width:1560px){.search{width:48px;padding:0;justify-content:center}.search input,.search kbd{display:none}}
-@media(max-width:1440px){.nav a{padding:0 12px;gap:6px}}
-@media(max-width:1380px){.top{flex-wrap:wrap;row-gap:14px}.nav{order:3;width:100%;flex:1 1 100%;justify-content:flex-start}.nav a{flex:0 0 auto}}
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.nav a{padding:0 12px}}
 @media(max-width:600px){.kpi svg.spark{display:none}.right .btn span{display:none}.right .btn{width:48px;padding:0;justify-content:center}.pop{width:calc(100vw - 28px);right:-100px}.headR{width:100%}}
