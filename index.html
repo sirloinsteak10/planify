@@ -197,27 +197,29 @@ a.nb{display:inline-flex;align-items:center;text-decoration:none}
 .nlink{font-size:12px;font-weight:600;color:var(--mute);text-decoration:none;border-radius:999px;padding:2px 8px;background:var(--card)}.nlink:hover{color:var(--ink)}
 .task .meta{flex-wrap:wrap}
 .tst{display:contents}
-.tst select{border:0;background:var(--card2);border-radius:999px;height:26px;padding:0 8px;font:600 12px Outfit;color:var(--ink);max-width:48%;margin-left:auto;box-shadow:0 0 0 1px var(--line)}
+.tst select{border:0;background:var(--card2);border-radius:999px;height:26px;padding:0 8px;font:600 12px Outfit;color:var(--ink);max-width:48%;margin-left:auto;box-shadow:0 0 0 1px var(--line);cursor:pointer;-webkit-user-drag:none;user-select:none}
 .addcol{background:none;box-shadow:none;border:1.5px dashed var(--line);display:flex;align-items:flex-start;justify-content:center;min-height:88px;padding:8px}
 .addbtn{border:0;background:none;color:var(--mute);font:600 13px Outfit;display:flex;align-items:center;gap:6px;padding:10px;border-radius:10px;width:100%;justify-content:center}
 .addbtn:hover{background:var(--card);color:var(--ink)}
 #colForm{width:100%;display:grid;gap:8px}#colForm input{height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:14px;width:100%}
 #colForm .act{display:flex;gap:8px;justify-content:flex-end}
-.col{background:var(--card2);border-radius:14px;padding:8px;min-height:0;box-shadow:0 0 0 1px var(--line)}
-.col.over{box-shadow:0 0 0 2px var(--ink)}
+.col{background:var(--card2);border-radius:14px;padding:8px;min-height:160px;box-shadow:0 0 0 1px var(--line);transition:box-shadow .12s ease,background .12s ease}
+.col.over{box-shadow:0 0 0 2px var(--ink);background:color-mix(in srgb,var(--ink) 4%,var(--card2))}
 .col h3{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;margin:2px 4px 8px;color:var(--mute)}
 .col h3 .cn{color:var(--ink);text-transform:none;letter-spacing:0;font-size:13px;font-weight:700}
-.task{background:var(--card);border-radius:10px;padding:10px 11px;margin-bottom:6px;cursor:grab;box-shadow:0 0 0 1px var(--line);position:relative}
+.task{background:var(--card);border-radius:10px;padding:10px 11px;margin-bottom:6px;cursor:grab;box-shadow:0 0 0 1px var(--line);position:relative;touch-action:none}
 .task:active{cursor:grabbing}
+.task.dragging{opacity:.4}
 .task p{margin:0 0 6px;font-weight:600;font-size:13.5px;line-height:1.35}
 .task .meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);min-height:26px}
 .task .tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600}
 .task .tag svg{width:12px;height:12px}
 .task .av{width:22px;height:22px;font-size:9px}
 .task .due{font-variant-numeric:tabular-nums;white-space:nowrap}
-.task .del{background:none;border:0;color:var(--mute);width:24px;height:24px;border-radius:50%;opacity:0;flex:none;margin-left:2px}
+.task .del{background:none;border:0;color:var(--mute);width:24px;height:24px;border-radius:50%;opacity:0;flex:none;margin-left:2px;cursor:pointer;-webkit-user-drag:none}
 .task:hover .del,.task:focus-within .del{opacity:1}
 .task .del:hover{background:var(--card2);color:#c0392b}
+.task select,.task button,.task a{-webkit-user-drag:none}
 .late{color:#c0392b;font-weight:700}
 .empty{color:var(--mute);font-size:12.5px;text-align:center;padding:14px 8px;border:1px dashed var(--line);border-radius:10px}
 /* calendar */
@@ -941,17 +943,26 @@ function renderBoard(){const C=COLS();
  if($('tSum'))$('tSum').textContent=`${open.length} open · ${S.tasks.filter(t=>t.col==='doing').length} in progress · ${rev} for review${lateN?' · '+lateN+' late':''}`;
  $('board').innerHTML=C.map(([k,n,custom])=>{const all=S.tasks.filter(t=>t.col===k&&match(t.t));const capped=k==='done'&&!showAllDone&&!query&&all.length>8;const ts=capped?[...all].sort((a,b)=>(b.created||'')<(a.created||'')?-1:1).slice(0,8):all;
   return `<div class="col" data-col="${k}"><h3><span class="cn">${esc(n)}</span><span class="cc">${all.length}${custom&&!all.length?`<button class="colx" data-delcol="${k}" aria-label="Delete status ${esc(n)}">✕</button>`:''}</span></h3>${ts.map(t=>{const late=k!=='done'&&t.due&&t.due<iso(today);
-   return `<div class="task" draggable="true" data-id="${t.id}"><p>${esc(t.t)}</p><div class="meta">${t.who?av(t.who):''}${t.ty?`<span class="tag">${svg(t.ty)}${ty(t.ty).n}</span>`:''}${t.due?`<span class="due${late?' late':''}">${new Date(t.due+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span>`:''}<label class="tst"><select data-tst="${t.id}" aria-label="Status of ${esc(t.t)}">${C.map(([ck,cn])=>`<option value="${ck}"${ck===k?' selected':''}>${esc(cn)}</option>`).join('')}</select></label><button class="del" data-del="${t.id}" aria-label="Delete task">✕</button></div></div>`}).join('')||'<div class="empty">Nothing here</div>'}${capped?`<button class="addbtn" data-showdone>Show all ${all.length}</button>`:k==='done'&&showAllDone&&all.length>8?'<button class="addbtn" data-showdone>Show fewer</button>':''}</div>`}).join('')+
+   return `<div class="task" draggable="true" data-id="${t.id}"><p>${esc(t.t)}</p><div class="meta">${t.who?av(t.who):''}${t.ty?`<span class="tag">${svg(t.ty)}${ty(t.ty).n}</span>`:''}${t.due?`<span class="due${late?' late':''}">${new Date(t.due+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span>`:''}<label class="tst"><select data-tst="${t.id}" draggable="false" aria-label="Status of ${esc(t.t)}">${C.map(([ck,cn])=>`<option value="${ck}"${ck===k?' selected':''}>${esc(cn)}</option>`).join('')}</select></label><button type="button" class="del" data-del="${t.id}" draggable="false" aria-label="Delete task">✕</button></div></div>`}).join('')||'<div class="empty">Drop tasks here</div>'}${capped?`<button class="addbtn" data-showdone>Show all ${all.length}</button>`:k==='done'&&showAllDone&&all.length>8?'<button class="addbtn" data-showdone>Show fewer</button>':''}</div>`}).join('')+
   `<div class="col addcol">${addingCol?`<form id="colForm"><input id="colName" maxlength="24" placeholder="Status name" required><div class="act"><button type="button" class="mini" data-cancelcol>Cancel</button><button class="mini k">Add</button></div></form>`:`<button class="addbtn" data-addcol><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add status</button>`}</div>`;
  $('ctTasks').textContent=rev||'';
  if(addingCol)$('colName').focus();
  $('fStatus').innerHTML=C.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('');
 }
 let dragTask=null,addingCol=false,showAllDone=false;
-$('board').addEventListener('dragstart',e=>{const t=e.target.closest('.task');if(t){dragTask=+t.dataset.id;e.dataTransfer.effectAllowed='move'}});
-$('board').addEventListener('dragover',e=>{const c=e.target.closest('.col:not(.addcol)');if(c&&dragTask){e.preventDefault();document.querySelectorAll('.col.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')}});
-$('board').addEventListener('drop',e=>{const c=e.target.closest('.col:not(.addcol)');if(!c||!dragTask)return;e.preventDefault();snap();const t=S.tasks.find(x=>x.id===dragTask);t.col=c.dataset.col;dragTask=null;save();renderAll();toast('Moved to '+colName(t.col))});
-$('board').addEventListener('dragend',()=>{dragTask=null;document.querySelectorAll('.col.over').forEach(x=>x.classList.remove('over'))});
+$('board').addEventListener('pointerdown',e=>{if(e.target.closest('select,[data-tst],.del,button,a,input,.tst'))e.stopPropagation()});
+$('board').addEventListener('dragstart',e=>{
+ if(e.target.closest('select,[data-tst],.del,button,a,input,.tst')){e.preventDefault();return}
+ const t=e.target.closest('.task');if(!t)return;
+ dragTask=+t.dataset.id;t.classList.add('dragging');e.dataTransfer.effectAllowed='move';
+ try{e.dataTransfer.setData('text/plain',String(dragTask))}catch(err){}
+});
+$('board').addEventListener('dragover',e=>{const c=e.target.closest('.col:not(.addcol)');if(c&&dragTask){e.preventDefault();e.dataTransfer.dropEffect='move';document.querySelectorAll('.col.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')}});
+$('board').addEventListener('dragleave',e=>{const c=e.target.closest('.col');if(c&&!c.contains(e.relatedTarget))c.classList.remove('over')});
+$('board').addEventListener('drop',e=>{const c=e.target.closest('.col:not(.addcol)');if(!c||!dragTask)return;e.preventDefault();snap();const t=S.tasks.find(x=>x.id===dragTask);if(!t){dragTask=null;return}
+ const to=c.dataset.col;if(t.col!==to){t.col=to;save();renderAll();toast('Moved to '+colName(to))}else{dragTask=null;document.querySelectorAll('.col.over,.task.dragging').forEach(x=>x.classList.remove('over','dragging'))}
+ dragTask=null});
+$('board').addEventListener('dragend',()=>{dragTask=null;document.querySelectorAll('.col.over,.task.dragging').forEach(x=>x.classList.remove('over','dragging'))});
 $('board').addEventListener('change',e=>{const s=e.target.closest('[data-tst]');if(!s)return;snap();const t=S.tasks.find(x=>x.id==s.dataset.tst);t.col=s.value;save();renderAll();toast(`“${t.t}” → ${colName(t.col)}`)});
 $('board').addEventListener('click',e=>{
  const d=e.target.closest('[data-del]');if(d){snap();S.tasks=S.tasks.filter(t=>t.id!=d.dataset.del);save();renderAll();toast('Task deleted');return}
