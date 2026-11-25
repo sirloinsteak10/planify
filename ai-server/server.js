@@ -4,7 +4,10 @@ const { URL } = require('url');
 
 const PORT = +(process.env.PORT || 3101);
 const KEY = process.env.GEMINI_API_KEY || '';
-const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+const MODEL_FALLBACKS = (process.env.GEMINI_FALLBACKS || 'gemini-flash-lite-latest,gemini-3.1-flash-lite,gemini-3.5-flash,gemini-3.6-flash')
+  .split(',').map(s => s.trim()).filter(Boolean);
+const MODELS = [MODEL, ...MODEL_FALLBACKS.filter(m => m !== MODEL)];
 const RATE_LIMIT = +(process.env.RATE_LIMIT || 20);
 const RATE_WINDOW_MS = +(process.env.RATE_WINDOW_MS || 600000);
 const MAX_CHARS = 2000;
@@ -75,14 +78,12 @@ function clip(s, n) {
   return s.length > n ? s.slice(0, n) : s;
 }
 
-async function gemini(system, userParts) {
-  if (!KEY) {
-    const err = new Error('GEMINI_API_KEY is not configured');
-    err.status = 503;
-    throw err;
-  }
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent?key=${encodeURIComponent(KEY)}`;
-  const text = (userParts || []).filter(Boolean).join('\n\n') || 'Hello';
+function isBusyErr(status, msg) {
+  return status === 429 || status === 503 || /high demand|try again later|unavailable|overloaded/i.test(msg || '');
+}
+
+async function geminiOnce(model, system, text) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(KEY)}`;
   const body = {
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: 'user', parts: [{ text }] }],
@@ -97,11 +98,31 @@ async function gemini(system, userParts) {
   if (!r.ok) {
     const msg = (data.error && data.error.message) || ('Gemini HTTP ' + r.status);
     const err = new Error(msg);
-    err.status = r.status === 429 ? 429 : 502;
+    err.status = r.status === 429 ? 429 : (r.status === 503 ? 503 : 502);
+    err.busy = isBusyErr(r.status, msg);
     throw err;
   }
   const parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
   return parts.map(p => p.text || '').join('').trim();
+}
+
+async function gemini(system, userParts) {
+  if (!KEY) {
+    const err = new Error('GEMINI_API_KEY is not configured');
+    err.status = 503;
+    throw err;
+  }
+  const text = (userParts || []).filter(Boolean).join('\n\n') || 'Hello';
+  let last = null;
+  for (const model of MODELS) {
+    try {
+      return await geminiOnce(model, system, text);
+    } catch (e) {
+      last = e;
+      if (!e.busy) throw e;
+    }
+  }
+  throw last || Object.assign(new Error('AI unavailable'), { status: 503 });
 }
 
 function buildChatPrompt(message, history) {
@@ -194,7 +215,7 @@ const server = http.createServer(async (req, res) => {
   const path = u.pathname.replace(/\/+$/, '') || '/';
 
   if (req.method === 'GET' && (path === '/health' || path === '/api/ai/health')) {
-    send(res, 200, { ok: true, model: MODEL, configured: !!KEY });
+    send(res, 200, { ok: true, model: MODEL, models: MODELS, configured: !!KEY });
     return;
   }
 
