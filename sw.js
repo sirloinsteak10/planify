@@ -1,5 +1,5 @@
 /* Planify service worker — shell cache for offline / installable PWA */
-const CACHE = 'planify-v3';
+const CACHE = 'planify-v4';
 const PRECACHE = [
   '/',
   '/index.html',

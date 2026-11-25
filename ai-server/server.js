@@ -125,8 +125,14 @@ async function gemini(system, userParts) {
   throw last || Object.assign(new Error('AI unavailable'), { status: 503 });
 }
 
-function buildChatPrompt(message, history) {
+function buildChatPrompt(message, history, context) {
   const lines = [];
+  const ctx = clip(context, 12000);
+  if (ctx) {
+    lines.push('Planify data snapshot (from the user\'s browser — use this to answer):');
+    lines.push(ctx);
+    lines.push('');
+  }
   if (Array.isArray(history)) {
     history.slice(-MAX_HISTORY).forEach(h => {
       if (!h || !h.role || !h.text) return;
@@ -138,9 +144,12 @@ function buildChatPrompt(message, history) {
   return lines.join('\n');
 }
 
-const CHAT_SYS = `You are Planify AI, a concise helpful assistant inside Planify (a studio planning app for Luna Beach Club IT).
-Answer clearly in short paragraphs or bullets. Do not claim access to the user's private Planify tasks, calendar, or Google data — you only see what they type.
-If they ask for a slideshow, suggest switching to Slides mode or give a brief outline they can paste there.`;
+const CHAT_SYS = `You are Planify AI, a concise helpful assistant inside Planify (Luna Beach Club IT planning app).
+A Planify data snapshot may be included with each question (purchases, tasks, projects, subscriptions).
+When the user asks about their data, answer from that snapshot with concrete numbers, names, statuses, and short lists.
+If something is missing from the snapshot, say so clearly. Do not invent records.
+Google Calendar live events are not in the snapshot unless listed.
+Keep answers short: bullets preferred. For slideshow requests, suggest Slides mode.`;
 
 const SLIDE_SYS = `You create short presentation decks as JSON only.
 Return ONLY valid JSON with this shape:
@@ -148,7 +157,7 @@ Return ONLY valid JSON with this shape:
 Rules:
 - 4 to 8 slides including a title-style first slide (heading = title idea, 1-2 bullets).
 - Each content slide: short heading, 2-5 bullets, no markdown.
-- No Planify private data assumptions — use only the brief the user provides.
+- If a Planify data snapshot is provided, ground the deck in those facts (do not invent records).
 - style hints: status = status update; standup = meeting standup; free = general.`;
 
 function parseSlides(raw) {
@@ -176,7 +185,7 @@ async function handleChat(body) {
     throw err;
   }
   const history = Array.isArray(body.history) ? body.history : [];
-  const prompt = buildChatPrompt(message, history);
+  const prompt = buildChatPrompt(message, history, body.context);
   const reply = await gemini(CHAT_SYS, [prompt]);
   if (!reply) {
     const err = new Error('Empty reply from AI');
@@ -194,7 +203,8 @@ async function handleSlides(body) {
     throw err;
   }
   const style = ['status', 'standup', 'free'].includes(body.style) ? body.style : 'free';
-  const user = `style: ${style}\nbrief: ${brief}\nReturn JSON only.`;
+  const ctx = clip(body.context, 12000);
+  const user = (ctx ? ('Planify data snapshot:\n' + ctx + '\n\n') : '') + `style: ${style}\nbrief: ${brief}\nReturn JSON only.`;
   let raw = await gemini(SLIDE_SYS, [user]);
   try {
     return parseSlides(raw);

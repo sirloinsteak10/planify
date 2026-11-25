@@ -1527,6 +1527,21 @@ function aiSaveChat(){try{localStorage.setItem(AI_CHAT_LS,JSON.stringify(aiChat.
 function aiSaveDeck(){try{localStorage.setItem(AI_DECK_LS,JSON.stringify(aiDeck))}catch(e){}}
 async function aiFetch(path,body){const r=await fetch('/api/ai/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('AI unavailable ('+r.status+')'));return j}
+function aiContext(){const lines=[],t0=iso(today);
+ const purs=(S.purs||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,40);
+ lines.push('Purchases ('+(S.purs||[]).length+' total, showing '+purs.length+'):');
+ purs.forEach(p=>lines.push(`- ${p.no||'?'} | ${p.item||''} | qty ${p.qty||1} | ${(typeof PPRI!=='undefined'&&PPRI[p.pri])||p.pri||''} | ${(typeof PST!=='undefined'&&PST[p.st])||p.st||''} | by ${p.by||''} | ${p.date||''}${p.amt?' | '+p.amt+' IDR':''}${p.reason?' | '+String(p.reason).slice(0,80):''}`));
+ const open=(S.tasks||[]).filter(t=>t.col!=='done');
+ lines.push('Open tasks ('+open.length+'):');
+ open.slice(0,30).forEach(t=>lines.push(`- ${t.t} | ${colName(t.col)}${t.pri?' | '+((tpri(t.pri)||{}).n||t.pri):''}${t.due?' | due '+t.due:''}`));
+ const projs=(S.projects||[]).filter(p=>p.p<100).slice(0,25);
+ lines.push('Live projects ('+projs.length+'):');
+ projs.forEach(p=>lines.push(`- ${p.n} | ${p.c||''} | ${p.ns||''} | ${p.p||0}% | due ${p.e||''}`));
+ const subs=(S.subs||[]).filter(s=>s.st==='active'||s.st==='pending').slice(0,25);
+ lines.push('Subscriptions active/pending ('+subs.length+'):');
+ subs.forEach(s=>lines.push(`- ${s.n} | ${s.vendor||''} | ${s.pri||''} | ${s.st} | renew ${s.ren||''}`));
+ lines.push('Today: '+t0);
+ return lines.join('\n').slice(0,11000)}
 function aiSetTab(t){aiTab=t==='slides'?'slides':'chat';document.querySelectorAll('#aiFabSeg button').forEach(b=>b.classList.toggle('on',b.dataset.aitab===aiTab));renderAi()}
 function aiOpen(open){const on=!!open;const p=$('aiPanel');p.hidden=!on;$('aiFab').setAttribute('aria-expanded',on?'true':'false');
  if(on){p.style.top='auto';p.style.left='auto';p.style.right='max(16px, env(safe-area-inset-right, 0px))';p.style.bottom='calc(76px + env(safe-area-inset-bottom, 0px))';
@@ -1537,7 +1552,7 @@ function aiDeckHtml(){if(!aiDeck||!aiDeck.slides||!aiDeck.slides.length)return`<
  return`<div class="aiSlideMeta"><span>${esc(aiDeck.title||'Deck')}</span><span>${aiSlide+1} / ${aiDeck.slides.length}</span></div>
  <div class="aiSlide"><h3>${esc(s.heading||'')}</h3>${s.bullets&&s.bullets.length?`<ul>${s.bullets.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:''}</div>
  <div class="aiNavRow"><button type="button" class="btn light sm" data-ai-prev>Previous</button><button type="button" class="btn light sm" data-ai-next>Next</button><button type="button" class="btn sm" data-ai-present>Present</button><button type="button" class="btn light sm" data-ai-copy>Copy outline</button></div>`}
-function aiChatHtml(){if(!aiChat.length)return`<div class="aiChat" id="aiChatScroll"><div class="aiEmpty">Ask anything, or switch to Slides for a short deck. Your Planify tasks and calendar are not sent.</div></div>
+function aiChatHtml(){if(!aiChat.length)return`<div class="aiChat" id="aiChatScroll"><div class="aiEmpty">Ask about purchases, tasks, projects, or subscriptions — Planify sends a local snapshot with your question. Or switch to Slides for a short deck.</div></div>
  <div class="aiFoot"><textarea id="aiChatIn" rows="2" placeholder="Ask Planify AI…" maxlength="2000"></textarea><div class="row"><button type="button" class="btn light sm" data-ai-clear>Clear</button><button type="button" class="btn sm" data-ai-send ${aiBusy?'disabled':''}>${aiBusy?'Thinking…':'Send'}</button></div></div>`;
  return`<div class="aiChat" id="aiChatScroll">${aiChat.map(m=>`<div class="aiMsg ${m.role==='user'?'user':m.role==='err'?'err bot':'bot'}">${esc(m.text)}</div>`).join('')}</div>
  <div class="aiFoot"><textarea id="aiChatIn" rows="2" placeholder="Ask Planify AI…" maxlength="2000"></textarea><div class="row"><button type="button" class="btn light sm" data-ai-clear>Clear</button><button type="button" class="btn sm" data-ai-send ${aiBusy?'disabled':''}>${aiBusy?'Thinking…':'Send'}</button></div></div>`}
@@ -1553,12 +1568,12 @@ function renderAi(){
 async function aiSend(){const ta=document.querySelector('#aiPanel:not([hidden]) #aiChatIn')||$('aiChatIn');
  const msg=(ta&&ta.value||'').trim();if(!msg||aiBusy)return;aiBusy=true;aiChat.push({role:'user',text:msg});aiSaveChat();renderAi();
  try{const hist=aiChat.filter(m=>m.role==='user'||m.role==='assistant').slice(0,-1).map(m=>({role:m.role,text:m.text}));
-  const j=await aiFetch('chat',{message:msg,history:hist});aiChat.push({role:'assistant',text:j.reply||''})}
+  const j=await aiFetch('chat',{message:msg,history:hist,context:aiContext()});aiChat.push({role:'assistant',text:j.reply||''})}
  catch(err){aiChat.push({role:'err',text:err.message||'AI unavailable'})}
  aiBusy=false;aiSaveChat();renderAi()}
 async function aiGen(){const ta=document.querySelector('#aiPanel:not([hidden]) #aiSlideIn')||$('aiSlideIn');
  const brief=(ta&&ta.value||'').trim();if(!brief||aiBusy)return;aiBusy=true;renderAi();
- try{const j=await aiFetch('slides',{brief,style:aiStyle});aiDeck={title:j.title||'Deck',slides:j.slides||[]};aiSlide=0;aiSaveDeck();aiTab='slides';toast('Deck ready')}
+ try{const j=await aiFetch('slides',{brief,style:aiStyle,context:aiContext()});aiDeck={title:j.title||'Deck',slides:j.slides||[]};aiSlide=0;aiSaveDeck();aiTab='slides';toast('Deck ready')}
  catch(err){toast(err.message||'AI unavailable')}
  aiBusy=false;renderAi()}
 function aiCopyOutline(){if(!aiDeck)return;const t=[aiDeck.title||'Deck',''].concat(aiDeck.slides.map((s,i)=>`${i+1}. ${s.heading}\n`+(s.bullets||[]).map(b=>'  • '+b).join('\n'))).join('\n');
