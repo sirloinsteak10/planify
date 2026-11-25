@@ -1,0 +1,19 @@
+# Copy to /etc/systemd/system/planify-ai.service
+# Then: set EnvironmentFile, systemctl daemon-reload && systemctl enable --now planify-ai
+
+[Unit]
+Description=Planify AI (Gemini proxy)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/www/planify/ai-server
+EnvironmentFile=-/etc/planify/ai.env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=3
+User=www-data
+Group=www-data
+
+[Install]
+WantedBy=multi-user.target

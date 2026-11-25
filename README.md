@@ -10,6 +10,7 @@ Project and finance planner for Luna Beach Club, built as a single-page web app 
 - **Projects**: project cards with status, dates and links to Notion.
 - **Subscriptions**: subscription tracker with priority, status, renewal dates and monthly cost (IDR).
 - **Purchases**: purchase request (PR) table with priority, status, filters and CSV copy.
+- **AI**: floating quick chat + AI page for general Q&A and short slideshows (Status / Standup / Free). Planify task/calendar data is not sent to the model.
 
 ## Running it
 
@@ -45,3 +46,13 @@ Use **Sign in with Google** (profile button in the header). Signing in also sync
 ### Optional iCal proxy
 
 Alternatively, proxy a private iCal feed to `/calendar.ics`: copy `deploy/planify-calendar.conf.example` to `/etc/nginx/snippets/planify-calendar.conf`, paste the secret iCal address, then `nginx -t && systemctl reload nginx`.
+
+### Planify AI (Gemini proxy)
+
+Design notes: `docs/ai-design.md`. The UI calls `/api/ai/chat` and `/api/ai/slides`.
+
+1. Copy `ai-server/` to the VPS (it ships with the repo under `/var/www/planify/ai-server`).
+2. Create `/etc/planify/ai.env` from `deploy/planify-ai.env.example` and set `GEMINI_API_KEY`.
+3. Install the systemd unit from `deploy/planify-ai.service.example` → `systemctl enable --now planify-ai`.
+4. Ensure nginx includes the `/api/ai/` proxy from `deploy/nginx-planify.conf`, then `nginx -t && systemctl reload nginx`.
+5. Open Planify → AI button or **AI** in the nav.

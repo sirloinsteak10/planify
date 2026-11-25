@@ -1,0 +1,13 @@
+{
+  "name": "planify-ai-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gemini proxy for Planify chat and slideshows",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
