@@ -262,7 +262,8 @@ a.nb{display:inline-flex;align-items:center;text-decoration:none}
 .calEv .tx small{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:13px;color:var(--mute);min-width:0}
 .calEv .tx small svg{width:14px;height:14px;flex:none}
 .calEv .tx small span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.calEmpty{padding:18px 8px;text-align:center;color:var(--mute);font-size:14px;border:1px dashed var(--line);border-radius:16px}
+.calEmpty{padding:18px 8px;text-align:center;color:var(--mute);font-size:14px;border:1px dashed var(--line);border-radius:16px;line-height:1.45}
+.calEmpty button[data-calconnect]{display:inline-block;margin-top:10px;height:32px;border-radius:999px;border:0;padding:0 14px;font:600 13px Outfit;cursor:pointer;background:var(--hero);color:var(--heroInk)}
 .calDead{background:#0d0d0d;color:#f2f2ef;border-radius:32px;padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
 html[data-mode=dark] .calDead{background:#000;box-shadow:0 0 0 1px #2a2a2a}
 .calDeadHd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -1138,18 +1139,21 @@ async function loadCalMonth(){if((cal.src==='ics'||cal.src==='oauth')&&calShow.g
 function calEventsFor(dk){const [f]=gridRange(),m=calMonths[iso(f)];const src=m&&m.events.length?m.events:(cal.state==='ok'?cal.events:[]);
  return src.filter(e=>{if(e.allDay){const s=iso(e.start),en=iso(e.end);return dk>=s&&(dk<en||(s===en&&dk===s))}return iso(e.start)===dk}).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0)||a.start-b.start)}
 function dueRel(d,date){if(d===0)return 'Today';if(d===1)return 'Tomorrow';if(d<=7)return 'In '+d+' days';return fmtD(date)}
-function calTodayItems(){const t0=iso(today),items=[];
- if(cal.state==='ok'){const src=(cal.events||[]).filter(e=>{if(e.allDay){const s=iso(e.start),en=iso(e.end);return t0>=s&&(t0<en||(s===en&&t0===s))}return iso(e.start)===t0}).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0)||a.start-b.start);
-  src.forEach(e=>{const hasLoc=!!e.loc,hasPeople=e.people&&e.people.length;
-   const ic=hasLoc||!hasPeople?'site':'client';
-   const detail=hasLoc?e.loc:hasPeople?('Client · '+e.people.slice(0,2).join(', ')):(e.allDay?'All day':'Google Calendar');
-   items.push({start:e.allDay?'All day':hhmm(e.start),end:e.allDay?'':hhmm(e.end),title:e.title,icon:ic,detail,href:e.url||'',ext:!!e.url})})}
- if(items.length)return items.slice(0,6);
- S.sessions.slice().sort((a,b)=>a.s-b.s).forEach(s=>{const t=ty(s.ty);
-  items.push({start:hm(s.s),end:hm(s.s+s.d),title:s.t,icon:s.ty==='client'?'client':'site',detail:(t.n||'Session')+(s.loc?' · '+s.loc:''),href:'#home',ext:false})});
- S.tasks.filter(t=>t.due===t0&&t.col!=='done').forEach(t=>{const tp=ty(t.ty);items.push({start:'Due',end:'',title:t.t,icon:t.ty==='client'?'client':'site',detail:(tp.n||'Task')+(t.who?' · '+mem(t.who).n:''),href:'#tasks',ext:false})});
- S.projects.filter(p=>p.e===t0&&p.p<100).forEach(p=>items.push({start:'Due',end:'',title:p.n,icon:'site',detail:(p.ns||'Project')+(p.c?' · '+p.c:''),href:'#projects',ext:false}));
+function calTodayItems(){const items=[],t0=iso(today);
+ if(cal.state!=='ok')return items;
+ const src=(cal.events||[]).filter(e=>{if(e.allDay){const s=iso(e.start),en=iso(e.end);return t0>=s&&(t0<en||(s===en&&t0===s))}return iso(e.start)===t0}).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0)||a.start-b.start);
+ src.forEach(e=>{const hasLoc=!!e.loc,hasPeople=e.people&&e.people.length;
+  const ic=hasLoc||!hasPeople?'site':'client';
+  const detail=hasLoc?e.loc:hasPeople?('Client · '+e.people.slice(0,2).join(', ')):(e.allDay?'All day':'Google Calendar');
+  items.push({start:e.allDay?'All day':hhmm(e.start),end:e.allDay?'':hhmm(e.end),title:e.title,icon:ic,detail,href:e.url||'',ext:!!e.url})});
  return items.slice(0,6)}
+function calTodayEmpty(){
+ if(cal.state==='ok')return'<div class="calEmpty">Nothing scheduled for today</div>';
+ if(cal.state==='loading')return'<div class="calEmpty">Loading today\'s events…</div>';
+ if(cal.state==='reauth')return'<div class="calEmpty">Google session expired<br><button data-calconnect type="button">Sign in again</button></div>';
+ if(cal.state==='api_off')return'<div class="calEmpty">Enable Google Calendar API, then retry<br><button data-calconnect type="button">Retry</button></div>';
+ if(cal.state==='error')return'<div class="calEmpty">Couldn\'t load Google Calendar<br><button data-calconnect type="button">Retry</button></div>';
+ return'<div class="calEmpty">Sign in with Google to see today\'s events<br><button data-calconnect type="button">Sign in with Google</button></div>'}
 function calDeadlineItems(){const t0=iso(today),horizon=14,out=[];
  S.projects.filter(p=>p.p<100&&p.e).forEach(p=>{const d=dd(p.e,t0);if(d>=0&&d<=horizon)out.push({date:p.e,day:d,title:p.n,href:'#projects'})});
  S.tasks.filter(t=>t.col!=='done'&&t.due).forEach(t=>{const d=dd(t.due,t0);if(d>=0&&d<=horizon)out.push({date:t.due,day:d,title:t.t,href:'#tasks'})});
@@ -1158,7 +1162,7 @@ function renderCalWidgets(){
  $('calTodaySub').textContent=today.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
  const todayItems=calTodayItems();
  $('calTodayList').innerHTML=todayItems.length?todayItems.map(e=>{const body=`<div class="tm"><b>${esc(e.start)}</b>${e.end?`<span>${esc(e.end)}</span>`:''}</div><div class="tx"><b>${esc(e.title)}</b><small>${svg(e.icon)}<span>${esc(e.detail)}</span></small></div>`;
-  return e.href?`<a class="calEv" href="${esc(e.href)}"${e.ext?' target="_blank" rel="noopener"':''}>${body}</a>`:`<div class="calEv">${body}</div>`}).join(''):'<div class="calEmpty">Nothing scheduled for today</div>';
+  return e.href?`<a class="calEv" href="${esc(e.href)}"${e.ext?' target="_blank" rel="noopener"':''}>${body}</a>`:`<div class="calEv">${body}</div>`}).join(''):calTodayEmpty();
  const dead=calDeadlineItems();
  $('calDeadList').innerHTML=dead.length?dead.map(d=>{const dt=pd(d.date),day=dt.getDate(),mon=dt.toLocaleDateString('en-GB',{month:'short'});
   return `<a class="calDl" href="${esc(d.href)}"><div class="calBadge"><b>${day}</b><span>${esc(mon)}</span></div><div class="calDlT"><b>${esc(d.title)}</b><small>${esc(dueRel(d.day,d.date))}</small></div></a>`}).join(''):'<div class="calEmpty">No deadlines in the next two weeks</div>'}
@@ -1197,6 +1201,7 @@ function renderCal(){
 }
 $('calSeg').addEventListener('click',e=>{const b=e.target.closest('[data-cs]');if(!b)return;calShow[b.dataset.cs]=calShow[b.dataset.cs]?0:1;try{localStorage.setItem('planify-calshow',JSON.stringify(calShow))}catch(err){}renderCal()});
 $('calNote').addEventListener('click',e=>{if(e.target.closest('[data-calconnect]'))connectCal()});
+$('calTodayList').addEventListener('click',e=>{if(e.target.closest('[data-calconnect]'))connectCal()});
 $('meBtn').onclick=()=>{if(window.claude&&typeof claude.use==='function'&&viewer.name)return;openGcalModal()};
 $('gcalClose').onclick=closeGcalModal;
 $('gcalDisconnect').onclick=()=>disconnectGcal();
