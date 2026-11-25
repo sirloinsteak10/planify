@@ -217,9 +217,10 @@ a.nb{display:inline-flex;align-items:center;text-decoration:none}
 .col.over{box-shadow:0 0 0 2px var(--ink);background:color-mix(in srgb,var(--ink) 4%,var(--card2))}
 .col h3{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;margin:2px 4px 8px;color:var(--mute)}
 .col h3 .cn{color:var(--ink);text-transform:none;letter-spacing:0;font-size:13px;font-weight:700}
-.task{background:var(--card);border-radius:10px;padding:10px 11px;margin-bottom:6px;cursor:grab;box-shadow:0 0 0 1px var(--line);position:relative;touch-action:none}
+.task{background:var(--card);border-radius:10px;padding:10px 11px;margin-bottom:6px;cursor:grab;box-shadow:0 0 0 1px var(--line);position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
 .task:active{cursor:grabbing}
-.task.dragging{opacity:.4}
+.task.dragging{opacity:.35}
+.task-ghost{position:fixed;z-index:80;pointer-events:none;width:min(260px,78vw);opacity:.95;box-shadow:0 12px 28px #0003;transform:rotate(2deg);margin:0}
 .task p{margin:0 0 6px;font-weight:600;font-size:13.5px;line-height:1.35}
 .task .meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);min-height:26px}
 .task .tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600}
@@ -520,8 +521,8 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
  /* tasks board: snap columns */
  .board{grid-auto-columns:minmax(82vw,280px);gap:8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:10px}
  .col{scroll-snap-align:start;min-height:0;padding:8px}
- .col h3{margin:2px 2px 8px}.task{padding:10px;touch-action:manipulation}
- .task select{max-width:56%;height:30px;font-size:13px}
+ .col h3{margin:2px 2px 8px}.task{padding:10px;touch-action:none}
+ .task select{max-width:56%;height:30px;font-size:13px;touch-action:manipulation}
  .addcol{min-height:120px;scroll-snap-align:start}
  /* projects */
  .pbarrow{gap:8px;margin-bottom:12px}.psearch{height:42px;flex:1 1 100%;max-width:none}
@@ -1088,9 +1089,40 @@ function renderBoard(){const C=COLS();
  if(addingCol)$('colName').focus();
  $('fStatus').innerHTML=C.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('');
 }
-let dragTask=null,addingCol=false,showAllDone=false;
-$('board').addEventListener('pointerdown',e=>{if(e.target.closest('select,[data-tst],.del,button,a,input,.tst'))e.stopPropagation()});
+let dragTask=null,addingCol=false,showAllDone=false,ptrDrag=null;
+function clearColOver(){document.querySelectorAll('.col.over').forEach(x=>x.classList.remove('over'))}
+function highlightColAt(x,y){clearColOver();const el=document.elementFromPoint(x,y);const c=el&&el.closest&&el.closest('.col:not(.addcol)');if(c)c.classList.add('over');return c}
+function moveTaskToCol(id,to){const t=S.tasks.find(x=>x.id===id);if(!t||t.col===to)return false;snap();t.col=to;save();renderAll();toast('Moved to '+colName(to));return true}
+function endPtrDrag(drop){if(!ptrDrag)return;const {id,ghost,el,moved}=ptrDrag;
+ if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);
+ if(el)el.classList.remove('dragging');
+ const over=document.querySelector('.col.over');clearColOver();
+ const to=drop&&over&&over.dataset.col;ptrDrag=null;dragTask=null;
+ if(moved&&to)moveTaskToCol(id,to)}
+$('board').addEventListener('pointerdown',e=>{
+ if(e.button&&e.button!==0)return;
+ if(e.target.closest('select,[data-tst],.del,button,a,input,.tst'))return;
+ const t=e.target.closest('.task');if(!t||!t.dataset.id)return;
+ ptrDrag={id:+t.dataset.id,el:t,x0:e.clientX,y0:e.clientY,moved:false,ghost:null,pid:e.pointerId};
+ try{t.setPointerCapture(e.pointerId)}catch(err){}
+});
+$('board').addEventListener('pointermove',e=>{
+ if(!ptrDrag||(ptrDrag.pid!=null&&e.pointerId!==ptrDrag.pid))return;
+ const dx=e.clientX-ptrDrag.x0,dy=e.clientY-ptrDrag.y0;
+ if(!ptrDrag.moved&&dx*dx+dy*dy<64)return;
+ if(!ptrDrag.moved){ptrDrag.moved=true;dragTask=ptrDrag.id;ptrDrag.el.classList.add('dragging');
+  const g=ptrDrag.el.cloneNode(true);g.classList.add('task','task-ghost');g.classList.remove('dragging');g.removeAttribute('draggable');
+  document.body.appendChild(g);ptrDrag.ghost=g}
+ if(ptrDrag.ghost){ptrDrag.ghost.style.left=(e.clientX-40)+'px';ptrDrag.ghost.style.top=(e.clientY-20)+'px'}
+ highlightColAt(e.clientX,e.clientY);
+ const board=$('board'),br=board.getBoundingClientRect();
+ if(e.clientX<br.left+40)board.scrollLeft-=14;else if(e.clientX>br.right-40)board.scrollLeft+=14;
+ e.preventDefault();
+});
+$('board').addEventListener('pointerup',e=>{if(ptrDrag&&e.pointerId===ptrDrag.pid)endPtrDrag(true)});
+$('board').addEventListener('pointercancel',e=>{if(ptrDrag&&e.pointerId===ptrDrag.pid)endPtrDrag(false)});
 $('board').addEventListener('dragstart',e=>{
+ if(ptrDrag&&ptrDrag.moved){e.preventDefault();return}
  if(e.target.closest('select,[data-tst],.del,button,a,input,.tst')){e.preventDefault();return}
  const t=e.target.closest('.task');if(!t)return;
  dragTask=+t.dataset.id;t.classList.add('dragging');e.dataTransfer.effectAllowed='move';
@@ -1098,10 +1130,10 @@ $('board').addEventListener('dragstart',e=>{
 });
 $('board').addEventListener('dragover',e=>{const c=e.target.closest('.col:not(.addcol)');if(c&&dragTask){e.preventDefault();e.dataTransfer.dropEffect='move';document.querySelectorAll('.col.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')}});
 $('board').addEventListener('dragleave',e=>{const c=e.target.closest('.col');if(c&&!c.contains(e.relatedTarget))c.classList.remove('over')});
-$('board').addEventListener('drop',e=>{const c=e.target.closest('.col:not(.addcol)');if(!c||!dragTask)return;e.preventDefault();snap();const t=S.tasks.find(x=>x.id===dragTask);if(!t){dragTask=null;return}
- const to=c.dataset.col;if(t.col!==to){t.col=to;save();renderAll();toast('Moved to '+colName(to))}else{dragTask=null;document.querySelectorAll('.col.over,.task.dragging').forEach(x=>x.classList.remove('over','dragging'))}
- dragTask=null});
-$('board').addEventListener('dragend',()=>{dragTask=null;document.querySelectorAll('.col.over,.task.dragging').forEach(x=>x.classList.remove('over','dragging'))});
+$('board').addEventListener('drop',e=>{const c=e.target.closest('.col:not(.addcol)');if(!c||!dragTask)return;e.preventDefault();
+ const id=dragTask;dragTask=null;clearColOver();document.querySelectorAll('.task.dragging').forEach(x=>x.classList.remove('dragging'));
+ moveTaskToCol(id,c.dataset.col)});
+$('board').addEventListener('dragend',()=>{dragTask=null;clearColOver();document.querySelectorAll('.task.dragging').forEach(x=>x.classList.remove('dragging'))});
 $('board').addEventListener('change',e=>{const s=e.target.closest('[data-tst]');if(!s)return;snap();const t=S.tasks.find(x=>x.id==s.dataset.tst);t.col=s.value;save();renderAll();toast(`“${t.t}” → ${colName(t.col)}`)});
 $('board').addEventListener('click',e=>{
  const d=e.target.closest('[data-del]');if(d){snap();S.tasks=S.tasks.filter(t=>t.id!=d.dataset.del);save();renderAll();toast('Task deleted');return}
