@@ -4,7 +4,7 @@ const { URL } = require('url');
 
 const PORT = +(process.env.PORT || 3101);
 const KEY = process.env.GEMINI_API_KEY || '';
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const RATE_LIMIT = +(process.env.RATE_LIMIT || 20);
 const RATE_WINDOW_MS = +(process.env.RATE_WINDOW_MS || 600000);
 const MAX_CHARS = 2000;
