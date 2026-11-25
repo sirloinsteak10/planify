@@ -674,7 +674,7 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
   <div class="seg" role="group"><button type="button" data-k="session">Session</button><button type="button" data-k="task" class="on">Task</button><button type="button" data-k="project">Project</button></div>
   <label>Title<input id="fTitle" required maxlength="60"></label>
   <div id="fProjF" hidden style="display:grid;gap:12px"><label>Client<input id="fClient" maxlength="40"></label><label>Category<select id="fCat"><option>IT Operational</option><option>IT Development</option></select></label></div>
-  <label><span id="fWhoL">Person</span><select id="fWho"></select></label>
+  <label id="fWhoWrap"><span id="fWhoL">Person</span><select id="fWho"></select></label>
   <label id="fTypeL">Type<select id="fType"></select></label>
   <div id="fTaskF" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>Due<input id="fDue" type="date"></label><label id="fStatusL">Status<select id="fStatus"></select></label></div>
   <div id="fSesF" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>Start<input id="fStart" type="time" value="10:00" step="900"></label><label>Hours<input id="fDur" type="number" min="0.25" max="8" step="0.25" value="1"></label></div>
@@ -1474,7 +1474,7 @@ $('undo').onclick=()=>{if(!undoStack)return;S=JSON.parse(undoStack);undoStack=nu
 let kind='task';
 $('fWho').innerHTML=TEAM.map(m=>`<option value="${m.id}">${esc(m.n)}</option>`).join('');
 $('fType').innerHTML=TYPES.map(t=>`<option value="${t.k}">${t.n}</option>`).join('');
-function setKind(k){kind=k;document.querySelectorAll('#form .seg button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));$('fTaskF').hidden=k==='session';$('fStatusL').hidden=k!=='task';$('fSesF').hidden=k!=='session';$('fProjF').hidden=k!=='project';$('fTypeL').hidden=k==='project';$('fWhoL').textContent=k==='project'?'Lead':'Person';$('mTitle').textContent={task:'New task',session:'Book a session',project:'New project'}[k]}
+function setKind(k){kind=k;document.querySelectorAll('#form .seg button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));$('fTaskF').hidden=k==='session';$('fStatusL').hidden=k!=='task';$('fSesF').hidden=k!=='session';$('fProjF').hidden=k!=='project';$('fTypeL').hidden=k==='project';$('fWhoWrap').hidden=k==='session';$('fWhoL').textContent=k==='project'?'Lead':'Person';$('mTitle').textContent={task:'New task',session:'Book a session',project:'New project'}[k]}
 function openM(k){setKind(k);$('fStatus').value='todo';$('fTitle').value='';$('fClient').value='';$('fDue').value=dOff(k==='project'?30:3);$('modal').hidden=false;$('fTitle').focus()}
 document.querySelector('#form .seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setKind(b.dataset.k)});
 $('newBtn').onclick=()=>openM('task');
@@ -1483,7 +1483,7 @@ $('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').hidd
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('modal').hidden=true;$('modal2').hidden=true;$('gcalModal').hidden=true;$('notes').hidden=true}
  if(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
 $('form').addEventListener('submit',e=>{e.preventDefault();const t=$('fTitle').value.trim();if(!t)return;snap();
- const id=Date.now(),who=$('fWho').value,tyv=$('fType').value;
+ const id=Date.now(),who=kind==='session'?ME:$('fWho').value,tyv=$('fType').value;
  if(kind==='project'){const n=S.projects.reduce((a,p)=>Math.max(a,parseInt(p.code.slice(3))||0),200)+1;S.projects.push({id,n:t,c:$('fClient').value.trim()||'New client',lead:who,s:iso(today),e:$('fDue').value||dOff(30),p:0,code:'NL-'+n,cat:$('fCat').value,area:'',st:1,fee:0,fu:0,team:[who],ns:'Not started'});toast('Project created')}
  else if(kind==='task'){S.tasks.push({id,t,col:$('fStatus').value||'todo',who,due:$('fDue').value||dOff(0),ty:tyv});toast('Task added')}
  else{const [H,M]=($('fStart').value||'10:00').split(':').map(Number),d=Math.max(.25,Math.min(8,+$('fDur').value||1)),s=Math.max(START,Math.min(START+SPAN-d,H+Math.round(M/15)/4));S.sessions.push({id,who,s,d,t,ty:tyv});toast('Session booked at '+hm(s))}
