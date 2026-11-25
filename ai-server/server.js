@@ -100,8 +100,8 @@ async function gemini(system, userParts) {
     err.status = r.status === 429 ? 429 : 502;
     throw err;
   }
-  const text = (((data.candidates || [])[0] || {}).content || {}).parts || [];
-  return text.map(p => p.text || '').join('').trim();
+  const parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+  return parts.map(p => p.text || '').join('').trim();
 }
 
 function buildChatPrompt(message, history) {
