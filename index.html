@@ -586,15 +586,12 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
 .aiSlide ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:15px;line-height:1.4}
 .aiSlideMeta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mute);font-size:13px;font-weight:600}
 .aiNavRow{display:flex;gap:8px;flex-wrap:wrap}
-.aiPage{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;align-items:stretch;min-height:min(70vh,640px)}
-.aiPage .aiCard{background:var(--card2);border-radius:18px;box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;min-height:420px;overflow:hidden}
 .aiPresent{position:fixed;inset:0;z-index:90;background:#111;color:#f4f4f0;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom))}
 .aiPresent[hidden]{display:none!important}
 .aiPresent .stage{width:min(920px,100%);display:grid;gap:20px}
 .aiPresent h3{margin:0;font-size:clamp(28px,5vw,48px);font-weight:700;line-height:1.15}
 .aiPresent ul{margin:0;padding-left:1.2em;font-size:clamp(16px,2.4vw,22px);line-height:1.45;display:grid;gap:10px}
 .aiPresent .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#9a9a95;font-weight:600}
-@media(max-width:900px){.aiPage{grid-template-columns:1fr}}
 @media(max-width:700px){.aiFab{width:48px;height:48px;border-radius:14px}.aiPanel{height:min(68vh,560px);bottom:max(70px,calc(env(safe-area-inset-bottom)+70px))}}
 </style>
 </head>
@@ -609,7 +606,6 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
    <a href="#projects" data-v="projects"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Projects</a>
    <a href="#subscriptions" data-v="subscriptions"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg>Subscriptions</a>
    <a href="#purchases" data-v="purchases"><svg class="i" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8.5h6M9 12h6M9 15.5h3"/></svg>Purchases <span class="ct" id="ctPur"></span></a>
-   <a href="#ai" data-v="ai"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9H19l-4 3.2 1.5 5.3L12 14.8 7.5 17.5 9 12.2 5 9h5.2z"/></svg>AI</a>
   </nav>
   <div class="right">
    <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="q" type="search" placeholder="Search…" aria-label="Search"><kbd>/</kbd></label>
@@ -711,20 +707,6 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
   <div class="purM mob-only" id="purM"></div>
  </section>
 
- <section id="v-ai" hidden>
-  <div class="head"><div><h1>AI</h1><p>Quick chat and short slideshows from what you type — Planify data stays on this device.</p></div>
-   <div class="headR"><button class="btn light" type="button" id="aiClearPage">Clear chat</button></div></div>
-  <div class="aiPage">
-   <div class="aiCard">
-    <div class="aiPhd"><h2>Chat</h2><div class="seg" id="aiPageSeg" role="group"><button type="button" class="on" data-aitab="chat">Chat</button><button type="button" data-aitab="slides">Slides</button></div></div>
-    <div class="aiBody" id="aiPageBody"></div>
-   </div>
-   <div class="aiCard">
-    <div class="aiPhd"><h2>Deck</h2><div class="ch"><button class="btn light sm" type="button" id="aiCopyDeck" hidden>Copy outline</button><button class="btn sm" type="button" id="aiPresentBtn" hidden>Present</button></div></div>
-    <div class="aiDeck" id="aiPageDeck"><div class="aiEmpty">Generate a deck from the Slides tab — Status, Standup, or Free.</div></div>
-   </div>
-  </div>
- </section>
  <p class="note">Sample studio, people and work are made up. Your changes are kept in this browser.</p>
 </div>
 
@@ -1545,16 +1527,16 @@ function aiSaveChat(){try{localStorage.setItem(AI_CHAT_LS,JSON.stringify(aiChat.
 function aiSaveDeck(){try{localStorage.setItem(AI_DECK_LS,JSON.stringify(aiDeck))}catch(e){}}
 async function aiFetch(path,body){const r=await fetch('/api/ai/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('AI unavailable ('+r.status+')'));return j}
-function aiSetTab(t){aiTab=t==='slides'?'slides':'chat';document.querySelectorAll('#aiFabSeg button,#aiPageSeg button').forEach(b=>b.classList.toggle('on',b.dataset.aitab===aiTab));renderAi()}
+function aiSetTab(t){aiTab=t==='slides'?'slides':'chat';document.querySelectorAll('#aiFabSeg button').forEach(b=>b.classList.toggle('on',b.dataset.aitab===aiTab));renderAi()}
 function aiOpen(open){const on=!!open;const p=$('aiPanel');p.hidden=!on;$('aiFab').setAttribute('aria-expanded',on?'true':'false');
  if(on){p.style.top='auto';p.style.left='auto';p.style.right='max(16px, env(safe-area-inset-right, 0px))';p.style.bottom='calc(76px + env(safe-area-inset-bottom, 0px))';
   renderAi();const ta=p.querySelector('textarea');if(ta)try{ta.focus()}catch(e){}}}
 function aiClose(){aiOpen(false)}
-function aiDeckHtml(compact){if(!aiDeck||!aiDeck.slides||!aiDeck.slides.length)return`<div class="aiEmpty">${compact?'No deck yet — open Slides and describe one.':'Generate a deck from the Slides tab — Status, Standup, or Free.'}</div>`;
+function aiDeckHtml(){if(!aiDeck||!aiDeck.slides||!aiDeck.slides.length)return`<div class="aiEmpty">No deck yet — open Slides and describe one.</div>`;
  const s=aiDeck.slides[Math.max(0,Math.min(aiSlide,aiDeck.slides.length-1))]||aiDeck.slides[0];
  return`<div class="aiSlideMeta"><span>${esc(aiDeck.title||'Deck')}</span><span>${aiSlide+1} / ${aiDeck.slides.length}</span></div>
  <div class="aiSlide"><h3>${esc(s.heading||'')}</h3>${s.bullets&&s.bullets.length?`<ul>${s.bullets.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:''}</div>
- <div class="aiNavRow"><button type="button" class="btn light sm" data-ai-prev>Previous</button><button type="button" class="btn light sm" data-ai-next>Next</button>${compact?'':''}<button type="button" class="btn sm" data-ai-present>Present</button><button type="button" class="btn light sm" data-ai-copy>Copy outline</button></div>`}
+ <div class="aiNavRow"><button type="button" class="btn light sm" data-ai-prev>Previous</button><button type="button" class="btn light sm" data-ai-next>Next</button><button type="button" class="btn sm" data-ai-present>Present</button><button type="button" class="btn light sm" data-ai-copy>Copy outline</button></div>`}
 function aiChatHtml(){if(!aiChat.length)return`<div class="aiChat" id="aiChatScroll"><div class="aiEmpty">Ask anything, or switch to Slides for a short deck. Your Planify tasks and calendar are not sent.</div></div>
  <div class="aiFoot"><textarea id="aiChatIn" rows="2" placeholder="Ask Planify AI…" maxlength="2000"></textarea><div class="row"><button type="button" class="btn light sm" data-ai-clear>Clear</button><button type="button" class="btn sm" data-ai-send ${aiBusy?'disabled':''}>${aiBusy?'Thinking…':'Send'}</button></div></div>`;
  return`<div class="aiChat" id="aiChatScroll">${aiChat.map(m=>`<div class="aiMsg ${m.role==='user'?'user':m.role==='err'?'err bot':'bot'}">${esc(m.text)}</div>`).join('')}</div>
@@ -1564,22 +1546,17 @@ function aiSlidesFormHtml(){return`<div class="aiChat"><div class="aiEmpty" styl
  <textarea id="aiSlideIn" rows="3" placeholder="e.g. Weekly IT update: wifi upgrade, POS printers, NYE prep" maxlength="2000"></textarea>
  <div class="row"><span style="font-size:12px;color:var(--mute)">4–8 slides</span><button type="button" class="btn sm" data-ai-gen ${aiBusy?'disabled':''}>${aiBusy?'Generating…':'Generate deck'}</button></div></div>`}
 function renderAi(){
- const fab=$('aiFabBody'),page=$('aiPageBody'),deck=$('aiPageDeck');
- if(fab)fab.innerHTML=aiTab==='chat'?aiChatHtml():(aiSlidesFormHtml()+(aiDeck?`<div class="aiDeck" style="padding:0 12px 12px">${aiDeckHtml(true)}</div>`:''));
- if(page)page.innerHTML=aiTab==='chat'?aiChatHtml():aiSlidesFormHtml();
- if(deck)deck.innerHTML=aiDeckHtml(false);
- const copy=$('aiCopyDeck'),pres=$('aiPresentBtn');
- if(copy)copy.hidden=!aiDeck;if(pres)pres.hidden=!aiDeck;
- const sc=fab&&fab.querySelector('#aiChatScroll');if(sc)sc.scrollTop=sc.scrollHeight;
- const sc2=page&&page.querySelector('#aiChatScroll');if(sc2)sc2.scrollTop=sc2.scrollHeight;
- document.querySelectorAll('#aiFabSeg button,#aiPageSeg button').forEach(b=>b.classList.toggle('on',b.dataset.aitab===aiTab))}
-async function aiSend(){const ta=document.querySelector('#aiPanel:not([hidden]) #aiChatIn')||document.querySelector('#v-ai:not([hidden]) #aiChatIn')||$('aiChatIn');
+ const fab=$('aiFabBody');if(!fab)return;
+ fab.innerHTML=aiTab==='chat'?aiChatHtml():(aiSlidesFormHtml()+(aiDeck?`<div class="aiDeck" style="padding:0 12px 12px">${aiDeckHtml()}</div>`:''));
+ const sc=fab.querySelector('#aiChatScroll');if(sc)sc.scrollTop=sc.scrollHeight;
+ document.querySelectorAll('#aiFabSeg button').forEach(b=>b.classList.toggle('on',b.dataset.aitab===aiTab))}
+async function aiSend(){const ta=document.querySelector('#aiPanel:not([hidden]) #aiChatIn')||$('aiChatIn');
  const msg=(ta&&ta.value||'').trim();if(!msg||aiBusy)return;aiBusy=true;aiChat.push({role:'user',text:msg});aiSaveChat();renderAi();
  try{const hist=aiChat.filter(m=>m.role==='user'||m.role==='assistant').slice(0,-1).map(m=>({role:m.role,text:m.text}));
   const j=await aiFetch('chat',{message:msg,history:hist});aiChat.push({role:'assistant',text:j.reply||''})}
  catch(err){aiChat.push({role:'err',text:err.message||'AI unavailable'})}
  aiBusy=false;aiSaveChat();renderAi()}
-async function aiGen(){const ta=document.querySelector('#aiPanel:not([hidden]) #aiSlideIn')||document.querySelector('#v-ai:not([hidden]) #aiSlideIn')||$('aiSlideIn');
+async function aiGen(){const ta=document.querySelector('#aiPanel:not([hidden]) #aiSlideIn')||$('aiSlideIn');
  const brief=(ta&&ta.value||'').trim();if(!brief||aiBusy)return;aiBusy=true;renderAi();
  try{const j=await aiFetch('slides',{brief,style:aiStyle});aiDeck={title:j.title||'Deck',slides:j.slides||[]};aiSlide=0;aiSaveDeck();aiTab='slides';toast('Deck ready')}
  catch(err){toast(err.message||'AI unavailable')}
@@ -1595,9 +1572,6 @@ function aiBump(d){if(!aiDeck)return;aiSlide=Math.max(0,Math.min(aiDeck.slides.l
 $('aiFab').onclick=()=>aiOpen($('aiPanel').hidden);
 $('aiPanelClose').onclick=aiClose;
 $('aiFabSeg').addEventListener('click',e=>{const b=e.target.closest('[data-aitab]');if(b)aiSetTab(b.dataset.aitab)});
-$('aiPageSeg').addEventListener('click',e=>{const b=e.target.closest('[data-aitab]');if(b)aiSetTab(b.dataset.aitab)});
-$('aiClearPage').onclick=()=>{aiChat=[];aiSaveChat();renderAi();toast('Chat cleared')};
-$('aiCopyDeck').onclick=aiCopyOutline;$('aiPresentBtn').onclick=()=>aiShowPresent(true);
 $('aiPresentExit').onclick=()=>aiShowPresent(false);
 $('aiPresentPrev').onclick=()=>aiBump(-1);$('aiPresentNext').onclick=()=>aiBump(1);
 function aiClick(e){const t=e.target.closest('[data-ai-send],[data-ai-clear],[data-ai-gen],[data-ai-style],[data-ai-prev],[data-ai-next],[data-ai-present],[data-ai-copy]');if(!t)return;
@@ -1609,15 +1583,13 @@ function aiClick(e){const t=e.target.closest('[data-ai-send],[data-ai-clear],[da
  else if(t.hasAttribute('data-ai-next'))aiBump(1);
  else if(t.hasAttribute('data-ai-present'))aiShowPresent(true);
  else if(t.hasAttribute('data-ai-copy'))aiCopyOutline()}
-$('aiPanel').addEventListener('click',aiClick);$('v-ai').addEventListener('click',aiClick);
+$('aiPanel').addEventListener('click',aiClick);
 $('aiPanel').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='aiChatIn'){e.preventDefault();aiSend()}});
-$('v-ai').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='aiChatIn'){e.preventDefault();aiSend()}});
 
-const VIEWS=['home','calendar','tasks','projects','subscriptions','purchases','ai'];
-function route(){let v=location.hash.slice(1);if(v==='studio')v='home';const ok=VIEWS.includes(v)?v:'home';
+const VIEWS=['home','calendar','tasks','projects','subscriptions','purchases'];
+function route(){let v=location.hash.slice(1);if(v==='studio'||v==='ai')v='home';const ok=VIEWS.includes(v)?v:'home';
  VIEWS.forEach(k=>$('v-'+k).hidden=k!==ok);document.querySelectorAll('.nav a').forEach(a=>{const on=a.dataset.v===ok;a.classList.toggle('on',on);if(on)try{a.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}catch(e){}});
- if(ok==='home'||ok==='calendar')gcalRefreshSoon();
- if(ok==='ai')renderAi()}
+ if(ok==='home'||ok==='calendar')gcalRefreshSoon()}
 addEventListener('hashchange',route);
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')gcalRefreshSoon()});
 addEventListener('focus',gcalRefreshSoon);

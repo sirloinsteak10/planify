@@ -10,7 +10,7 @@ Project and finance planner for Luna Beach Club, built as a single-page web app 
 - **Projects**: project cards with status, dates and links to Notion.
 - **Subscriptions**: subscription tracker with priority, status, renewal dates and monthly cost (IDR).
 - **Purchases**: purchase request (PR) table with priority, status, filters and CSV copy.
-- **AI**: floating quick chat + AI page for general Q&A and short slideshows (Status / Standup / Free). Planify task/calendar data is not sent to the model.
+- **AI**: floating quick chat for general Q&A and short slideshows (Status / Standup / Free). Planify task/calendar data is not sent to the model.
 
 ## Running it
 
