@@ -215,7 +215,12 @@ a.nb{display:inline-flex;align-items:center;text-decoration:none}
 #colForm .act{display:flex;gap:8px;justify-content:flex-end}
 .col{background:var(--card2);border-radius:14px;padding:8px;min-height:160px;box-shadow:0 0 0 1px var(--line);transition:box-shadow .12s ease,background .12s ease}
 .col.over{box-shadow:0 0 0 2px var(--ink);background:color-mix(in srgb,var(--ink) 4%,var(--card2))}
-.col h3{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;margin:2px 4px 8px;color:var(--mute)}
+.col.col-dragging{opacity:.4}
+.col.slot-before{box-shadow:-3px 0 0 0 var(--ink),0 0 0 1px var(--line)}
+.col.slot-after{box-shadow:3px 0 0 0 var(--ink),0 0 0 1px var(--line)}
+.col-ghost{position:fixed;z-index:80;pointer-events:none;min-width:140px;max-width:min(260px,78vw);padding:10px 14px;border-radius:12px;background:var(--card);box-shadow:0 12px 28px #0003;font:700 13px Outfit;color:var(--ink);opacity:.95;transform:rotate(1deg)}
+.col h3{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;margin:2px 4px 8px;color:var(--mute);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.col h3:active{cursor:grabbing}
 .col h3 .cn{color:var(--ink);text-transform:none;letter-spacing:0;font-size:13px;font-weight:700}
 .task{background:var(--card);border-radius:10px;padding:10px 11px;margin-bottom:6px;cursor:grab;box-shadow:0 0 0 1px var(--line);position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
 .task:active{cursor:grabbing}
@@ -521,7 +526,7 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
  /* tasks board: snap columns */
  .board{grid-auto-columns:minmax(82vw,280px);gap:8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:10px}
  .col{scroll-snap-align:start;min-height:0;padding:8px}
- .col h3{margin:2px 2px 8px}.task{padding:10px;touch-action:none}
+ .col h3{margin:2px 2px 8px;touch-action:none}.task{padding:10px;touch-action:none}
  .task select{max-width:56%;height:30px;font-size:13px;touch-action:manipulation}
  .addcol{min-height:120px;scroll-snap-align:start}
  /* projects */
@@ -1089,24 +1094,53 @@ function renderBoard(){const C=COLS();
  if(addingCol)$('colName').focus();
  $('fStatus').innerHTML=C.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('');
 }
-let dragTask=null,addingCol=false,showAllDone=false,ptrDrag=null;
+let dragTask=null,addingCol=false,showAllDone=false,ptrDrag=null,colDrag=null;
 function clearColOver(){document.querySelectorAll('.col.over').forEach(x=>x.classList.remove('over'))}
+function clearColSlot(){document.querySelectorAll('.col.slot-before,.col.slot-after,.col.col-dragging').forEach(x=>{x.classList.remove('slot-before','slot-after','col-dragging')})}
 function highlightColAt(x,y){clearColOver();const el=document.elementFromPoint(x,y);const c=el&&el.closest&&el.closest('.col:not(.addcol)');if(c)c.classList.add('over');return c}
+function highlightColSlot(x,fromKey){clearColSlot();const cols=[...document.querySelectorAll('#board .col:not(.addcol)')];
+ let target=null,side='after';
+ for(const c of cols){if(c.dataset.col===fromKey)continue;const r=c.getBoundingClientRect(),mid=r.left+r.width/2;
+  if(x<mid){target=c;side='before';break}target=c;side='after'}
+ if(target){target.classList.add(side==='before'?'slot-before':'slot-after');const src=document.querySelector(`#board .col[data-col="${CSS.escape(fromKey)}"]`);if(src)src.classList.add('col-dragging')}
+ return target?{key:target.dataset.col,side}:null}
 function moveTaskToCol(id,to){const t=S.tasks.find(x=>x.id===id);if(!t||t.col===to)return false;snap();t.col=to;save();renderAll();toast('Moved to '+colName(to));return true}
+function moveColOrder(fromKey,toKey,side){const from=S.cols.findIndex(c=>c[0]===fromKey),to=S.cols.findIndex(c=>c[0]===toKey);
+ if(from<0||to<0||fromKey===toKey)return false;
+ let insert=side==='after'?to+1:to;if(from<insert)insert--;
+ if(insert===from)return false;snap();const [item]=S.cols.splice(from,1);S.cols.splice(insert,0,item);save();renderAll();toast('Status order updated');return true}
+function boardEdgeScroll(x){const board=$('board'),br=board.getBoundingClientRect();
+ if(x<br.left+40)board.scrollLeft-=14;else if(x>br.right-40)board.scrollLeft+=14}
 function endPtrDrag(drop){if(!ptrDrag)return;const {id,ghost,el,moved}=ptrDrag;
  if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);
  if(el)el.classList.remove('dragging');
  const over=document.querySelector('.col.over');clearColOver();
  const to=drop&&over&&over.dataset.col;ptrDrag=null;dragTask=null;
  if(moved&&to)moveTaskToCol(id,to)}
+function endColDrag(drop){if(!colDrag)return;const {key,ghost,moved,slot}=colDrag;
+ if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);
+ clearColSlot();const s=drop&&moved&&slot;colDrag=null;
+ if(s)moveColOrder(key,s.key,s.side)}
 $('board').addEventListener('pointerdown',e=>{
  if(e.button&&e.button!==0)return;
- if(e.target.closest('select,[data-tst],.del,button,a,input,.tst'))return;
+ if(e.target.closest('select,[data-tst],.del,button,a,input,.tst,.colx,[data-delcol],[data-addcol],[data-showdone],#colForm'))return;
+ const h=e.target.closest('.col:not(.addcol) > h3');
+ if(h){const col=h.closest('.col');if(!col||!col.dataset.col)return;
+  colDrag={key:col.dataset.col,el:col,x0:e.clientX,y0:e.clientY,moved:false,ghost:null,pid:e.pointerId,slot:null};
+  try{col.setPointerCapture(e.pointerId)}catch(err){}return}
  const t=e.target.closest('.task');if(!t||!t.dataset.id)return;
  ptrDrag={id:+t.dataset.id,el:t,x0:e.clientX,y0:e.clientY,moved:false,ghost:null,pid:e.pointerId};
  try{t.setPointerCapture(e.pointerId)}catch(err){}
 });
 $('board').addEventListener('pointermove',e=>{
+ if(colDrag&&e.pointerId===colDrag.pid){
+  const dx=e.clientX-colDrag.x0,dy=e.clientY-colDrag.y0;
+  if(!colDrag.moved&&dx*dx+dy*dy<64)return;
+  if(!colDrag.moved){colDrag.moved=true;colDrag.el.classList.add('col-dragging');
+   const g=document.createElement('div');g.className='col-ghost';g.textContent=colName(colDrag.key);
+   document.body.appendChild(g);colDrag.ghost=g}
+  if(colDrag.ghost){colDrag.ghost.style.left=(e.clientX-48)+'px';colDrag.ghost.style.top=(e.clientY-18)+'px'}
+  colDrag.slot=highlightColSlot(e.clientX,colDrag.key);boardEdgeScroll(e.clientX);e.preventDefault();return}
  if(!ptrDrag||(ptrDrag.pid!=null&&e.pointerId!==ptrDrag.pid))return;
  const dx=e.clientX-ptrDrag.x0,dy=e.clientY-ptrDrag.y0;
  if(!ptrDrag.moved&&dx*dx+dy*dy<64)return;
@@ -1114,16 +1148,17 @@ $('board').addEventListener('pointermove',e=>{
   const g=ptrDrag.el.cloneNode(true);g.classList.add('task','task-ghost');g.classList.remove('dragging');g.removeAttribute('draggable');
   document.body.appendChild(g);ptrDrag.ghost=g}
  if(ptrDrag.ghost){ptrDrag.ghost.style.left=(e.clientX-40)+'px';ptrDrag.ghost.style.top=(e.clientY-20)+'px'}
- highlightColAt(e.clientX,e.clientY);
- const board=$('board'),br=board.getBoundingClientRect();
- if(e.clientX<br.left+40)board.scrollLeft-=14;else if(e.clientX>br.right-40)board.scrollLeft+=14;
- e.preventDefault();
+ highlightColAt(e.clientX,e.clientY);boardEdgeScroll(e.clientX);e.preventDefault();
 });
-$('board').addEventListener('pointerup',e=>{if(ptrDrag&&e.pointerId===ptrDrag.pid)endPtrDrag(true)});
-$('board').addEventListener('pointercancel',e=>{if(ptrDrag&&e.pointerId===ptrDrag.pid)endPtrDrag(false)});
+$('board').addEventListener('pointerup',e=>{
+ if(colDrag&&e.pointerId===colDrag.pid)endColDrag(true);
+ else if(ptrDrag&&e.pointerId===ptrDrag.pid)endPtrDrag(true)});
+$('board').addEventListener('pointercancel',e=>{
+ if(colDrag&&e.pointerId===colDrag.pid)endColDrag(false);
+ else if(ptrDrag&&e.pointerId===ptrDrag.pid)endPtrDrag(false)});
 $('board').addEventListener('dragstart',e=>{
- if(ptrDrag&&ptrDrag.moved){e.preventDefault();return}
- if(e.target.closest('select,[data-tst],.del,button,a,input,.tst')){e.preventDefault();return}
+ if(colDrag||(ptrDrag&&ptrDrag.moved)){e.preventDefault();return}
+ if(e.target.closest('select,[data-tst],.del,button,a,input,.tst,h3')){e.preventDefault();return}
  const t=e.target.closest('.task');if(!t)return;
  dragTask=+t.dataset.id;t.classList.add('dragging');e.dataTransfer.effectAllowed='move';
  try{e.dataTransfer.setData('text/plain',String(dragTask))}catch(err){}
