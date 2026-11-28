@@ -1,5 +1,7 @@
 'use strict';
 const http = require('http');
+const fs = require('fs');
+const path = require('path');
 const { URL } = require('url');
 
 const PORT = +(process.env.PORT || 3101);
@@ -12,6 +14,8 @@ const RATE_LIMIT = +(process.env.RATE_LIMIT || 20);
 const RATE_WINDOW_MS = +(process.env.RATE_WINDOW_MS || 600000);
 const MAX_CHARS = 2000;
 const MAX_HISTORY = 8;
+const SYNC_DIR = process.env.SYNC_DIR || '/var/lib/planify/sync';
+const SYNC_MAX = 2 * 1024 * 1024;
 
 const buckets = new Map();
 
@@ -32,13 +36,14 @@ function rateOk(ip) {
   return b.n <= RATE_LIMIT;
 }
 
-function readBody(req) {
+function readBody(req, maxBytes) {
+  const limit = maxBytes || 64 * 1024;
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
     req.on('data', c => {
       size += c.length;
-      if (size > 64 * 1024) {
+      if (size > limit) {
         reject(Object.assign(new Error('Body too large'), { status: 413 }));
         req.destroy();
         return;
@@ -69,8 +74,8 @@ function send(res, status, obj) {
 
 function cors(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,PUT,POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 }
 
 function clip(s, n) {
@@ -214,6 +219,103 @@ async function handleSlides(body) {
   }
 }
 
+function ensureSyncDir() {
+  try {
+    fs.mkdirSync(SYNC_DIR, { recursive: true, mode: 0o750 });
+  } catch (e) {
+    /* ignore */
+  }
+}
+
+function syncPath(email) {
+  const key = String(email || '').toLowerCase().replace(/[^a-z0-9@._+-]/g, '_');
+  if (!key || key.length > 180) {
+    const err = new Error('Invalid account');
+    err.status = 400;
+    throw err;
+  }
+  return path.join(SYNC_DIR, key + '.json');
+}
+
+function bearer(req) {
+  const h = req.headers.authorization || '';
+  const m = /^Bearer\s+(.+)$/i.exec(h);
+  return m ? m[1].trim() : '';
+}
+
+async function googleUser(token) {
+  if (!token) {
+    const err = new Error('Sign in with Google first');
+    err.status = 401;
+    throw err;
+  }
+  const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+    headers: { Authorization: 'Bearer ' + token }
+  });
+  if (!r.ok) {
+    const err = new Error('Google session expired — sign in again');
+    err.status = 401;
+    throw err;
+  }
+  const j = await r.json();
+  if (!j.email) {
+    const err = new Error('Google account has no email');
+    err.status = 401;
+    throw err;
+  }
+  return j;
+}
+
+function readSyncFile(file) {
+  try {
+    if (!fs.existsSync(file)) return null;
+    const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!j || typeof j !== 'object' || !j.data) return null;
+    return {
+      email: j.email || '',
+      updatedAt: +j.updatedAt || 0,
+      data: j.data
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+async function handleSyncGet(req) {
+  const user = await googleUser(bearer(req));
+  ensureSyncDir();
+  const file = syncPath(user.email);
+  const row = readSyncFile(file);
+  if (!row) return { empty: true, email: user.email, updatedAt: 0 };
+  return { empty: false, email: user.email, updatedAt: row.updatedAt, data: row.data };
+}
+
+async function handleSyncPut(req, body) {
+  const user = await googleUser(bearer(req));
+  if (!body || typeof body.data !== 'object' || !body.data) {
+    const err = new Error('Missing data');
+    err.status = 400;
+    throw err;
+  }
+  const updatedAt = Math.max(+body.updatedAt || 0, Date.now());
+  ensureSyncDir();
+  const file = syncPath(user.email);
+  const existing = readSyncFile(file);
+  if (existing && existing.updatedAt > updatedAt) {
+    return { ok: true, conflict: true, email: user.email, updatedAt: existing.updatedAt, data: existing.data };
+  }
+  const payload = JSON.stringify({ email: user.email, updatedAt, data: body.data });
+  if (Buffer.byteLength(payload) > SYNC_MAX) {
+    const err = new Error('Sync payload too large');
+    err.status = 413;
+    throw err;
+  }
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, payload, { mode: 0o640 });
+  fs.renameSync(tmp, file);
+  return { ok: true, conflict: false, email: user.email, updatedAt };
+}
+
 const server = http.createServer(async (req, res) => {
   cors(res);
   if (req.method === 'OPTIONS') {
@@ -222,15 +324,31 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   const u = new URL(req.url || '/', 'http://127.0.0.1');
-  const path = u.pathname.replace(/\/+$/, '') || '/';
+  const p = u.pathname.replace(/\/+$/, '') || '/';
 
-  if (req.method === 'GET' && (path === '/health' || path === '/api/ai/health')) {
-    send(res, 200, { ok: true, model: MODEL, models: MODELS, configured: !!KEY });
+  if (req.method === 'GET' && (p === '/health' || p === '/api/ai/health')) {
+    send(res, 200, { ok: true, model: MODEL, models: MODELS, configured: !!KEY, sync: true });
     return;
   }
 
-  const isChat = req.method === 'POST' && (path === '/chat' || path === '/api/ai/chat');
-  const isSlides = req.method === 'POST' && (path === '/slides' || path === '/api/ai/slides');
+  const isSyncGet = req.method === 'GET' && (p === '/sync' || p === '/api/ai/sync' || p === '/api/sync');
+  const isSyncPut = req.method === 'PUT' && (p === '/sync' || p === '/api/ai/sync' || p === '/api/sync');
+  if (isSyncGet || isSyncPut) {
+    try {
+      if (isSyncGet) {
+        send(res, 200, await handleSyncGet(req));
+        return;
+      }
+      const body = await readBody(req, SYNC_MAX);
+      send(res, 200, await handleSyncPut(req, body));
+    } catch (e) {
+      send(res, e.status || 500, { error: e.message || 'Sync error' });
+    }
+    return;
+  }
+
+  const isChat = req.method === 'POST' && (p === '/chat' || p === '/api/ai/chat');
+  const isSlides = req.method === 'POST' && (p === '/slides' || p === '/api/ai/slides');
   if (!isChat && !isSlides) {
     send(res, 404, { error: 'Not found' });
     return;
@@ -252,6 +370,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+ensureSyncDir();
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`planify-ai listening on 127.0.0.1:${PORT} model=${MODEL} key=${KEY ? 'set' : 'MISSING'}`);
+  console.log(`planify-ai listening on 127.0.0.1:${PORT} model=${MODEL} key=${KEY ? 'set' : 'MISSING'} sync=${SYNC_DIR}`);
 });

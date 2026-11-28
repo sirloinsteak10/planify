@@ -1,5 +1,5 @@
-/* Planify service worker — shell cache for offline / installable PWA */
-const CACHE = 'planify-v4';
+/* Planify service worker — fast open + quick update to match web */
+const CACHE = 'planify-v8';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -30,6 +30,31 @@ function isGoogle(url) {
   return /googleapis\.com|accounts\.google\.com|gstatic\.com|google\.com/.test(url.hostname);
 }
 
+function put(req, res) {
+  if (!res || !res.ok) return res;
+  const copy = res.clone();
+  caches.open(CACHE).then(c => c.put(req, copy));
+  return res;
+}
+
+function networkFirst(req, timeoutMs, fallback) {
+  return new Promise(resolve => {
+    let done = false;
+    const finish = res => { if (!done) { done = true; resolve(res); } };
+    const timer = setTimeout(() => {
+      caches.match(req).then(c => finish(c || fallback));
+    }, timeoutMs);
+    fetch(req).then(res => {
+      clearTimeout(timer);
+      put(req, res);
+      finish(res.clone());
+    }).catch(() => {
+      clearTimeout(timer);
+      caches.match(req).then(c => finish(c || fallback));
+    });
+  });
+}
+
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -38,33 +63,45 @@ self.addEventListener('fetch', event => {
     if (isGoogle(url)) return;
     return;
   }
-  // Always take a fresh config.js when online (OAuth client id).
+  // Never cache API — always live sync / AI.
+  if (url.pathname.startsWith('/api/')) return;
+
   if (url.pathname === '/config.js') {
     event.respondWith(
-      fetch(req).then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy));
-        return res;
-      }).catch(() => caches.match(req))
+      fetch(req).then(res => put(req, res)).catch(() => caches.match(req))
     );
     return;
   }
-  // App shell: network-first so deploys show up, fall back to cache offline.
-  if (url.pathname === '/' || url.pathname === '/index.html' || url.pathname.endsWith('.webmanifest') || url.pathname.startsWith('/icons/')) {
+
+  // HTML/app shell: try network quickly so phone matches web, fall back to cache.
+  if (
+    url.pathname === '/' ||
+    url.pathname === '/index.html' ||
+    url.pathname.endsWith('.webmanifest') ||
+    url.pathname === '/sw.js'
+  ) {
     event.respondWith(
-      fetch(req).then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy));
-        return res;
-      }).catch(() => caches.match(req).then(cached => cached || caches.match('/index.html')))
+      networkFirst(req, 1800, caches.match('/index.html'))
     );
     return;
   }
+
+  if (url.pathname.startsWith('/icons/')) {
+    event.respondWith(
+      caches.match(req).then(cached =>
+        cached ||
+        fetch(req).then(res => put(req, res)).catch(() => caches.match('/index.html'))
+      )
+    );
+    return;
+  }
+
   event.respondWith(
-    caches.match(req).then(cached => cached || fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(req, copy));
-      return res;
-    }).catch(() => caches.match('/index.html')))
+    caches.match(req).then(cached =>
+      cached ||
+      fetch(req)
+        .then(res => put(req, res))
+        .catch(() => caches.match('/index.html'))
+    )
   );
 });

@@ -14,8 +14,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <script src="config.js"></script>
 <style>
 /* VOICE: quiet, exact, monochrome studio tool.
@@ -255,6 +256,8 @@ a.nb{display:inline-flex;align-items:center;text-decoration:none}
 .day .ev.gcal{background:#e8f0fe;color:#174ea6;border-radius:6px}.day .ev.gcal b{font-weight:600;margin-right:4px}
 .day .more{font-size:12px;color:var(--mute);padding:0 4px}
 .calbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.calbar .seg button.on{background:var(--card2)}.calbar .note{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:8px}.calbar .note button{border:0;background:var(--ink);color:var(--card);border-radius:999px;padding:4px 12px;font-size:13px}
+.calPick{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);font-weight:600}
+.calPick select{height:36px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 12px;font:600 13px Outfit;color:var(--ink);max-width:min(280px,70vw)}
 .day .ev{border-radius:999px;padding:1px 8px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--blk);color:var(--blkInk)}
 /* calendar today + deadlines widgets */
 .calWidgets{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-bottom:18px;align-items:stretch}
@@ -311,7 +314,16 @@ html[data-mode=dark] .calDead{background:#000;box-shadow:0 0 0 1px #2a2a2a}
 .cats button span{font-size:12px;font-weight:700;background:var(--card);border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center}
 .cats button.on{background:var(--hero);color:var(--heroInk)}.cats button.on span{background:color-mix(in srgb,var(--heroInk) 18%,transparent)}
 #psort{margin-left:auto;height:48px;border-radius:999px;border:0;background:var(--card2);padding:0 16px;font-size:16px;box-shadow:0 1px 0 var(--line)}
-.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
+.pgrid{display:flex;flex-direction:column;gap:28px}
+.psec{display:flex;flex-direction:column;gap:14px}
+.psecHd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 2px}
+.psecHd h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.psecHd .cnt{font-size:13px;font-weight:600;color:var(--mute);background:var(--card2);border-radius:999px;padding:4px 10px;box-shadow:0 1px 0 var(--line)}
+.psec.ns-doing .psecHd h2{color:var(--ink)}
+.psec.ns-todo .psecHd h2{color:var(--mute)}
+.psec.ns-done .psecHd h2{color:var(--mute)}
+.psecGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
+.psecEmpty{color:var(--mute);font-size:14px;padding:4px 2px}
 .pc{background:var(--card);border-radius:26px;padding:24px;box-shadow:0 1px 0 var(--line);display:flex;flex-direction:column;gap:18px}
 .pc.dark{background:#0d0d0d;color:#f2f2ef;--card2:#1c1c1c;--ink:#f2f2ef;--mute:#9a9a95;--soft:#333;--line:#2a2a2a}
 .pc .r1{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -429,7 +441,8 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
 @media(max-width:700px){.purc .meta{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}.purc .meta .pst{grid-column:1/-1}.purc .meta .acts{margin-left:0;justify-self:end}}
 
 /* compact project cards */
-.pgrid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.pgrid{gap:22px}
+.psecGrid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .pc{padding:12px 14px;border-radius:14px;gap:0;background:var(--card2);box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;min-height:0}
 .pc .pt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .pc .code{font-size:11.5px;font-weight:600;letter-spacing:.03em;color:var(--mute);white-space:nowrap;flex:none}
@@ -539,7 +552,7 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
  .pbarrow{gap:8px;margin-bottom:12px}.psearch{height:42px;flex:1 1 100%;max-width:none}
  .cats{width:100%}.cats button{height:36px;font-size:13px;padding:0 6px 0 12px}
  #psort{margin-left:0;width:100%;height:42px}
- .pgrid{grid-template-columns:1fr;gap:8px}
+ .pgrid{gap:18px}.psec{gap:10px}.psecHd h2{font-size:16px}.psecGrid{grid-template-columns:1fr;gap:8px}
  .pc{padding:12px}.pc h3{font-size:15px}.psel,.pcat{height:32px;font-size:13px}
  /* purchases */
  .pks4{gap:8px;margin-bottom:10px}.pk{padding:10px 12px;border-radius:12px}.pkn{font-size:20px}
@@ -667,7 +680,9 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
     <div class="calDeadList" id="calDeadList"></div>
    </div>
   </div>
-  <div class="calbar"><div class="seg" id="calSeg" role="group" aria-label="Show on calendar"><button class="on" data-cs="proj" aria-pressed="true">Project timeline</button><button class="on" data-cs="gcal" aria-pressed="true">Google Calendar</button><button class="on" data-cs="task" aria-pressed="true">Tasks</button></div><div class="note" id="calNote"></div></div>
+  <div class="calbar"><div class="seg" id="calSeg" role="group" aria-label="Show on calendar"><button class="on" data-cs="proj" aria-pressed="true">Project timeline</button><button class="on" data-cs="gcal" aria-pressed="true">Google Calendar</button><button class="on" data-cs="task" aria-pressed="true">Tasks</button></div>
+   <label class="calPick" id="calPickWrap" hidden><span>Calendar</span><select id="calPick" aria-label="Google calendar to show"></select></label>
+   <div class="note" id="calNote"></div></div>
   <div class="card"><div class="cal" id="cal"></div></div>
  </section>
 
@@ -809,7 +824,12 @@ const fmtD=s=>pd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 function rangeStart(){const d=new Date(today);d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)-7+tOff*7);return iso(d)}
 try{const m=localStorage.getItem('planify-mode');if(m)document.documentElement.dataset.mode=m}catch(e){}
 let undoStack=null,filter='all',query='',calM=new Date(today.getFullYear(),today.getMonth(),1);
-const save=()=>{try{localStorage.setItem('planify-v2',JSON.stringify(S))}catch(e){}};
+const SYNC_META='planify-sync-meta',SYNC_URL='/api/ai/sync';
+let syncMeta={updatedAt:0,email:''},syncTimer=null,syncBusy=false,syncWanted=false;
+try{syncMeta=Object.assign(syncMeta,JSON.parse(localStorage.getItem(SYNC_META)||'{}')||{})}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem('planify-v2',JSON.stringify(S))}catch(e){}};
+const saveMeta=()=>{try{localStorage.setItem(SYNC_META,JSON.stringify(syncMeta))}catch(e){}};
+const save=()=>{saveLocal();scheduleCloudPush()};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const ty=k=>TYPES.find(t=>t.k===k)||TYPES[0];
 const mem=id=>TEAM.find(m=>m.id===id)||TEAM[0];
@@ -949,9 +969,19 @@ async function initUser(){if(window.claude&&typeof claude.use==='function'){let 
 // ---- Google Sign-In + Calendar (self-hosted) + iCal feed + Claude MCP ----
 const ICS_URL='calendar.ics',GCAL_HINT='romy@lunabeachclubbali.com';
 const GCAL_SCOPE='openid email profile https://www.googleapis.com/auth/calendar.readonly';
-const GCAL_LS='planify-gcal',GCAL_CACHE='planify-gcal-events',GCAL_FIELDS='summary,items(summary,location,htmlLink,hangoutLink,conferenceData,start,end,status,attendees(displayName,email,self))';
-const GCAL_POLL_MS=15000,GCAL_MIN_GAP_MS=4000;
-let icsEvents=null,icsTimer=null,gcalToken=null,gcalPoll=null,gcalInflight=null,gcalLastFetch=0;
+const GCAL_LS='planify-gcal',GCAL_CACHE='planify-gcal-events',GCAL_CAL_LS='planify-gcal-calid',GCAL_LIST_LS='planify-gcal-list',GCAL_FIELDS='summary,items(summary,location,htmlLink,hangoutLink,conferenceData,start,end,status,attendees(displayName,email,self))';
+const isMobileApp=(()=>{try{return matchMedia('(display-mode:standalone)').matches||matchMedia('(pointer:coarse)').matches||/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent||'')}catch(e){return false}})();
+const GCAL_POLL_MS=isMobileApp?45000:20000,GCAL_MIN_GAP_MS=isMobileApp?8000:5000,GCAL_FRESH_MS=isMobileApp?25000:20000;
+let icsEvents=null,icsTimer=null,gcalToken=null,gcalPoll=null,gcalInflight=null,gcalLastFetch=0,gcalCals=[],gcalCalId='primary',gcalCalLabel='Primary',gcalListAt=0;
+try{const saved=localStorage.getItem(GCAL_CAL_LS);if(saved)gcalCalId=saved}catch(e){}
+try{const lc=JSON.parse(localStorage.getItem(GCAL_LIST_LS)||'null');if(lc&&Array.isArray(lc.items)&&lc.items.length){gcalCals=lc.items;gcalListAt=lc.at||0;const hit=gcalCals.find(c=>c.id===gcalCalId);if(hit)gcalCalLabel=hit.label}}catch(e){}
+function gcalSetCalId(id,label){gcalCalId=id||'primary';gcalCalLabel=label||(gcalCalId==='primary'?'Primary':gcalCalId);
+ try{localStorage.setItem(GCAL_CAL_LS,gcalCalId)}catch(e){}
+ const pick=$('calPick');if(pick&&pick.value!==gcalCalId)pick.value=gcalCalId}
+function gcalPaintCalPick(){const wrap=$('calPickWrap'),pick=$('calPick');
+ if(wrap&&pick){wrap.hidden=!gcalCals.length;if(gcalCals.length)pick.innerHTML=gcalCals.map(c=>`<option value="${esc(c.id)}"${c.id===gcalCalId?' selected':''}>${esc(c.label)}</option>`).join('')}}
+gcalPaintCalPick();
+function whenIdle(fn,ms){const t=ms==null?(isMobileApp?400:80):ms;if(typeof requestIdleCallback==='function')requestIdleCallback(()=>fn(),{timeout:t+1200});else setTimeout(fn,t)}
 function gcalValidClientId(id){const s=(id||'').trim();if(!s)return'';
  if(/YOUR_CLIENT_ID|example\.apps\.googleusercontent|placeholder/i.test(s))return'';
  return/\.apps\.googleusercontent\.com$/i.test(s)?s:''}
@@ -959,17 +989,34 @@ function gcalClientId(){try{const s=gcalValidClientId(localStorage.getItem('plan
  return gcalValidClientId(window.PLANIFY_GOOGLE_CLIENT_ID||window.GOOGLE_CLIENT_ID||'')}
 function gcalSaveClient(id){const v=gcalValidClientId(id);try{if(v)localStorage.setItem('planify-gcal-client',v);else localStorage.removeItem('planify-gcal-client')}catch(e){}}
 function gcalLoadToken(){try{const t=JSON.parse(localStorage.getItem(GCAL_LS)||'null');if(t&&t.access_token&&t.expires_at>Date.now()+60e3)return t}catch(e){}return null}
+function gcalLoadSession(){try{const t=JSON.parse(localStorage.getItem(GCAL_LS)||'null');if(t&&t.access_token)return t}catch(e){}return null}
 function gcalSaveToken(t){gcalToken=t;try{if(t)localStorage.setItem(GCAL_LS,JSON.stringify(t));else localStorage.removeItem(GCAL_LS)}catch(e){}
  if(t){viewer={name:t.name||viewer.name||'',avatar:t.picture||viewer.avatar||'',email:t.email||viewer.email||''}}
  renderMe()}
+async function ensureGcalToken(){let t=gcalLoadToken();if(t){gcalToken=t;return t}
+ if(!gcalLoadSession())return null;
+ try{t=await requestGcalToken(false);return t}catch(e){return null}}
 function gcalLoadCache(){try{const c=JSON.parse(localStorage.getItem(GCAL_CACHE)||'null');
  if(c&&Array.isArray(c.events)&&c.at&&Date.now()-c.at<864e5)return c}catch(e){}return null}
-function gcalSaveCache(evs,who){try{localStorage.setItem(GCAL_CACHE,JSON.stringify({at:Date.now(),who:who||'',events:evs.map(e=>({title:e.title,start:e.start.toISOString(),end:e.end.toISOString(),allDay:!!e.allDay,loc:e.loc||'',people:e.people||[],join:e.join||'',url:e.url||''}))}))}catch(e){}}
+function gcalSaveCache(evs,who){try{localStorage.setItem(GCAL_CACHE,JSON.stringify({at:Date.now(),who:who||'',calId:gcalCalId,calLabel:gcalCalLabel,events:evs.map(e=>({title:e.title,start:e.start.toISOString(),end:e.end.toISOString(),allDay:!!e.allDay,loc:e.loc||'',people:e.people||[],join:e.join||'',url:e.url||''}))}))}catch(e){}}
 function gcalClearCache(){try{localStorage.removeItem(GCAL_CACHE)}catch(e){}}
 function gcalApplyCache(c){if(!c)return false;
+ if(c.calId&&c.calId!==gcalCalId)return false;
+ if(c.calLabel)gcalCalLabel=c.calLabel;
  cal.events=c.events.map(e=>({...e,start:new Date(e.start),end:new Date(e.end)})).filter(e=>!isNaN(+e.start)&&!isNaN(+e.end));
  cal.who=c.who||cal.who||'';cal.at=c.at;cal.src='oauth';cal.state='ok';cal.warn='';
  gcalFillMonths(cal.events);return true}
+async function gcalLoadCalendars(force){if(!force&&gcalCals.length&&gcalListAt&&Date.now()-gcalListAt<864e5){gcalPaintCalPick();return gcalCals}
+ try{
+  const data=await gcalFetch('users/me/calendarList',{minAccessRole:'reader',showHidden:'false',maxResults:'50'});
+  const items=(data.items||[]).filter(c=>c&&c.id&&c.accessRole!=='none');
+  gcalCals=items.map(c=>({id:c.id,label:(c.summaryOverride||c.summary||c.id)+(c.primary?' (primary)':''),primary:!!c.primary}));
+  gcalListAt=Date.now();
+  try{localStorage.setItem(GCAL_LIST_LS,JSON.stringify({at:gcalListAt,items:gcalCals}))}catch(e){}
+  if(!gcalCals.some(c=>c.id===gcalCalId)){const p=gcalCals.find(c=>c.primary);gcalSetCalId(p?p.id:'primary',p?(p.label):'Primary')}
+  else{const hit=gcalCals.find(c=>c.id===gcalCalId);if(hit)gcalCalLabel=hit.label}
+  gcalPaintCalPick();return gcalCals
+ }catch(e){if(!gcalCals.length){const wrap=$('calPickWrap');if(wrap)wrap.hidden=true}return gcalCals}}
 function gcalWideRange(){const [a15,b15]=calRange();const [f,b]=typeof gridRange==='function'?gridRange():[new Date(a15),new Date(b15)];
  const a=new Date(Math.min(+new Date(a15),+f));a.setHours(0,0,0,0);
  const end=new Date(Math.max(+new Date(b15),+b));
@@ -982,7 +1029,11 @@ function openGcalModal(){const id=gcalClientId(),needSetup=!id;document.querySel
  $('gcalDisconnect').hidden=!signed;$('gcalConnect').textContent=signed?'Refresh calendar':'Sign in with Google';
  $('gcalModal').hidden=false;if(needSetup)$('gcalClientId').focus()}
 function closeGcalModal(){$('gcalModal').hidden=true}
-function waitGis(ms){return new Promise((res,rej)=>{const t0=Date.now();(function tick(){if(window.google&&google.accounts&&google.accounts.oauth2)return res();if(Date.now()-t0>(ms||10000))return rej(new Error('Google sign-in script did not load'));setTimeout(tick,50)})()})}
+function loadGisScript(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
+ if(loadGisScript.p)return loadGisScript.p;
+ loadGisScript.p=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=()=>rej(new Error('Google sign-in script did not load'));document.head.appendChild(s)});
+ return loadGisScript.p}
+function waitGis(ms){return loadGisScript().then(()=>new Promise((res,rej)=>{const t0=Date.now();(function tick(){if(window.google&&google.accounts&&google.accounts.oauth2)return res();if(Date.now()-t0>(ms||10000))return rej(new Error('Google sign-in script did not load'));setTimeout(tick,50)})()}))}
 async function requestGcalToken(force){const existing=!force&&gcalLoadToken();
  if(existing){gcalToken=existing;return existing}
  await waitGis();
@@ -1003,38 +1054,70 @@ async function gcalFetch(path,params){const tok=gcalToken||gcalLoadToken();if(!t
  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error((j.error&&j.error.message)||('HTTP '+r.status))}
  return r.json()}
 function gcalKickPoll(){clearInterval(gcalPoll);gcalPoll=setInterval(()=>{if(document.hidden)return;loadGcalApi({soft:1}).catch(()=>{})},GCAL_POLL_MS)}
-function gcalRefreshSoon(){if(!(gcalToken||gcalLoadToken())||cal.src!=='oauth')return;
- if(document.hidden)return;loadGcalApi({soft:1}).catch(()=>{})}
-async function loadGcalApi(opts){const soft=opts&&opts.soft,force=opts&&opts.force;
- if(gcalInflight&&!force)return gcalInflight;
- if(soft&&!force&&gcalLastFetch&&Date.now()-gcalLastFetch<GCAL_MIN_GAP_MS)return;
- const had=cal.state==='ok'&&cal.events.length;
+function gcalRefreshSoon(opts){if(!(gcalToken||gcalLoadToken()||gcalLoadSession())||(cal.src&&cal.src!=='oauth'))return;
+ if(document.hidden)return;loadGcalApi(Object.assign({soft:1},opts||{})).catch(()=>{})}
+async function loadGcalApi(opts){const soft=opts&&opts.soft,force=opts&&opts.force,resume=opts&&opts.resume;
+ if(gcalInflight&&!force&&!resume)return gcalInflight;
+ if(soft&&!force&&!resume&&gcalLastFetch&&Date.now()-gcalLastFetch<GCAL_MIN_GAP_MS)return;
+ if(soft&&!force&&!resume&&cal.at&&Date.now()-cal.at<GCAL_FRESH_MS){gcalKickPoll();return}
+ if(!(gcalToken||gcalLoadToken())){const tok=await ensureGcalToken();if(!tok)throw Object.assign(new Error('Not connected'),{code:'needs_reauth'})}
+ const had=cal.state==='ok'&&(cal.events.length||cal.at);
  if(!had){cal.state='loading';cal.src='oauth';renderNext();renderMe()}
  else{cal.src='oauth'}
  const run=(async()=>{
   gcalLastFetch=Date.now();
+  const listP=gcalLoadCalendars(force); // don't block events on list
   const [timeMin,timeMax]=gcalWideRange();
-  const data=await gcalFetch('calendars/primary/events',{timeMin,timeMax,singleEvents:'true',orderBy:'startTime',maxResults:'250',fields:GCAL_FIELDS});
+  const calPath='calendars/'+encodeURIComponent(gcalCalId||'primary')+'/events';
+  const data=await gcalFetch(calPath,{timeMin,timeMax,singleEvents:'true',orderBy:'startTime',maxResults:'250',fields:GCAL_FIELDS});
+  listP.catch(()=>{});
   const evs=normEvents(data);cal.events=evs;calName(data);
   const who=(viewer.name||'').split(' ')[0]||(viewer.email||gcalToken&&gcalToken.email||'').split('@')[0]||cal.who||'Romy';
   cal.who=who?who[0].toUpperCase()+who.slice(1):'Romy';
   cal.at=Date.now();cal.state='ok';cal.warn='';gcalFillMonths(evs);gcalSaveCache(evs,cal.who);
-  renderNext();if(typeof renderCal==='function')renderCal();renderMe();
+  renderNext();if(typeof renderCal==='function'&&!$('v-calendar').hidden)renderCal();renderMe();
   gcalKickPoll();return true})();
  gcalInflight=run.finally(()=>{gcalInflight=null});
  try{return await gcalInflight}catch(err){if(had||soft){cal.warn='last sync failed';renderNext();throw err}throw err}}
 async function connectCal(){if(calMcp)return connectCalMcp();
  if(!gcalClientId()){cal.state='setup';renderNext();openGcalModal();toast('Add a real Google OAuth Client ID first');return}
  try{if(!(cal.state==='ok'&&cal.events.length)){cal.state='loading';renderNext()}
-  await requestGcalToken(false);await loadGcalApi({force:1});toast('Signed in · Google Calendar synced');closeGcalModal()}
+  await requestGcalToken(false);await loadGcalApi({force:1});toast('Signed in · synced');closeGcalModal();
+  whenIdle(()=>cloudSync({forcePull:1}),100)}
  catch(err){const msg=String(err&&err.message||err||'');
   if(!gcalClientId()||/invalid_client|OAuth client was not found|401/i.test(msg)){
    gcalSaveClient('');cal.state='setup';renderNext();openGcalModal();
    document.querySelectorAll('.gcalAdmin').forEach(el=>el.hidden=false);
    toast('Google Client ID is missing or invalid — paste a Web client ID from Google Cloud Console');return}
   calFail(err)}}
+function scheduleCloudPush(){syncWanted=true;clearTimeout(syncTimer);syncTimer=setTimeout(()=>cloudSync({push:1}),isMobileApp?1200:600)}
+async function cloudSync(opts){const forcePull=opts&&opts.forcePull,pushOnly=opts&&opts.push,quiet=opts&&opts.quiet;
+ const tok=gcalLoadToken()||await ensureGcalToken();if(!tok||!tok.access_token)return;
+ if(syncBusy){syncWanted=true;return}syncBusy=true;syncWanted=false;
+ try{
+  let remoteAt=0,pulled=false;
+  if(!pushOnly||forcePull){
+   const r=await fetch(SYNC_URL,{headers:{Authorization:'Bearer '+tok.access_token},cache:'no-store'});
+   if(r.status===401){gcalSaveToken(null);return}
+   if(r.ok){const j=await r.json();remoteAt=+j.updatedAt||0;
+    if(j&&!j.empty&&j.data&&typeof j.data==='object'&&remoteAt>(+syncMeta.updatedAt||0)){
+     S=j.data;saveLocal();syncMeta={updatedAt:remoteAt,email:j.email||tok.email||''};saveMeta();
+     renderAll();if(!quiet)toast('Synced across devices');pulled=true}}}
+  if(pulled)return;
+  if(pushOnly||forcePull||!(+syncMeta.updatedAt)||(+syncMeta.updatedAt)>=remoteAt){
+   const updatedAt=Math.max(Date.now(),(+syncMeta.updatedAt||0)+1);
+   const put=await fetch(SYNC_URL,{method:'PUT',headers:{Authorization:'Bearer '+tok.access_token,'Content-Type':'application/json'},
+    body:JSON.stringify({updatedAt,data:S})});
+   if(put.status===401){gcalSaveToken(null);return}
+   if(put.ok){const j=await put.json();
+    if(j&&j.conflict&&j.data){S=j.data;saveLocal();syncMeta={updatedAt:+j.updatedAt||updatedAt,email:j.email||tok.email||''};saveMeta();renderAll();if(!quiet)toast('Synced across devices');return}
+    syncMeta={updatedAt:(j&&+j.updatedAt)||updatedAt,email:(j&&j.email)||tok.email||syncMeta.email||''};saveMeta()}}
+ }catch(e){/* offline — keep local */}
+ finally{syncBusy=false;if(syncWanted)scheduleCloudPush()}}
 async function disconnectGcal(){const tok=gcalLoadToken();if(tok&&window.google&&google.accounts&&google.accounts.oauth2){try{google.accounts.oauth2.revoke(tok.access_token,()=>{})}catch(e){}}
- gcalSaveToken(null);gcalClearCache();viewer={name:'',avatar:'',email:''};clearInterval(gcalPoll);gcalPoll=null;gcalInflight=null;
+ gcalSaveToken(null);gcalClearCache();viewer={name:'',avatar:'',email:''};clearInterval(gcalPoll);gcalPoll=null;gcalInflight=null;gcalCals=[];gcalListAt=0;
+ try{localStorage.removeItem(GCAL_LIST_LS)}catch(e){}
+ const wrap=$('calPickWrap');if(wrap)wrap.hidden=true;
  cal={state:'setup',events:[],at:null,warn:'',src:'',who:''};Object.keys(calMonths||{}).forEach(k=>delete calMonths[k]);
  renderMe();renderNext();renderCal();toast('Signed out');closeGcalModal()}
 function icsParse(txt){const lines=txt.replace(/\r\n[ \t]/g,'').replace(/\n[ \t]/g,'').split(/\r?\n/);const evs=[];let cur=null;
@@ -1070,15 +1153,20 @@ async function loadICS(){try{const r=await fetch(ICS_URL,{cache:'no-store'});con
  cal.events=normEvents({events:icsExpand(a,b)});cal.at=Date.now();cal.state='ok';cal.warn='';Object.keys(calMonths||{}).forEach(k=>delete calMonths[k]);renderNext();if(typeof renderCal==='function')renderCal();renderMe();return true}
  catch(e){return false}}
 
-async function initCal(){if(!window.claude||typeof claude.use!=='function'){cal.state='loading';renderNext();
+async function initCal(){if(!window.claude||typeof claude.use!=='function'){
+ let tok=gcalLoadToken();if(!tok&&gcalLoadSession())tok=await ensureGcalToken();
+ if(tok){gcalToken=tok;const cached=gcalLoadCache();
+  if(cached){gcalApplyCache(cached);renderNext();if(typeof renderCal==='function'&&!$('v-calendar').hidden)renderCal();renderMe();
+   whenIdle(()=>{loadGcalApi({soft:1}).catch(()=>{});cloudSync({forcePull:1})},isMobileApp?500:120);return}
+  cal.state='loading';renderNext();
+  try{await loadGcalApi({force:1});whenIdle(()=>cloudSync({forcePull:1}),200);return}catch(err){gcalSaveToken(null)}}
+ cal.state='loading';renderNext();
  if(await loadICS()){icsTimer=setInterval(loadICS,300000);return}
- const tok=gcalLoadToken();if(tok){gcalToken=tok;const cached=gcalLoadCache();
-  if(cached){gcalApplyCache(cached);renderNext();if(typeof renderCal==='function')renderCal();renderMe()}
-  try{await loadGcalApi({soft:!!cached});return}catch(err){if(!cached){gcalSaveToken(null)}else return}}
  cal.state='setup';renderNext();renderMe();return}
  cal.state='loading';renderNext();
  try{calMcp=await claude.use('mcp')}catch(err){calMcp=null}
- if(!calMcp){if(await loadICS()){icsTimer=setInterval(loadICS,300000);return}cal.state='setup';renderNext();return}
+ if(!calMcp){const tok2=gcalLoadToken();if(tok2){gcalToken=tok2;try{await loadGcalApi({force:1});return}catch(e){}}
+  if(await loadICS()){icsTimer=setInterval(loadICS,300000);return}cal.state='setup';renderNext();return}
  let lt;try{lt=await calMcp.listTools(GCAL)}catch(err){return calFail(err)}
  const sv=(lt.servers||[]).find(s=>s.server===GCAL);
  if(!sv||!sv.tools.length){cal.state='notconnected';renderNext();return}
@@ -1256,7 +1344,7 @@ async function loadCalMonth(){if((cal.src==='ics'||cal.src==='oauth')&&calShow.g
    if(cal.events.length){const local=cal.events.filter(e=>e.end>f&&e.start<b);
     if(local.length||(hit&&hit.state==='ok')){calMonths[k]={state:'ok',events:local,at:Date.now()};renderCal();return}}
    calMonths[k]={state:'loading',events:hit&&hit.events||[],at:hit&&hit.at||null};renderCal();
-   try{const data=await gcalFetch('calendars/primary/events',{timeMin:f.toISOString(),timeMax:b.toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'250',fields:GCAL_FIELDS});
+   try{const data=await gcalFetch('calendars/'+encodeURIComponent(gcalCalId||'primary')+'/events',{timeMin:f.toISOString(),timeMax:b.toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'250',fields:GCAL_FIELDS});
     calMonths[k]={state:'ok',events:normEvents(data),at:Date.now()};renderCal()}catch(err){calMonths[k]={state:'error',events:hit&&hit.events||[],at:null};renderCal()}return}
   return}
  if(!calMcp||!calShow.gcal||cal.state!=='ok')return;
@@ -1303,7 +1391,7 @@ function renderCal(){
  document.querySelectorAll('#calSeg [data-cs]').forEach(b=>{const on=!!calShow[b.dataset.cs];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  const [f]=gridRange(),mk=calMonths[iso(f)];
  let note='';
- if(calShow.gcal){if(cal.state==='ok'&&(cal.src==='oauth'||cal.src==='ics'))note=mk&&mk.state==='loading'?'Loading Google Calendar…':mk&&mk.state==='error'?'Showing next two weeks only · couldn\'t load this month':('Google Calendar synced'+(cal.who?' · '+esc(cal.who):''));
+ if(calShow.gcal){if(cal.state==='ok'&&(cal.src==='oauth'||cal.src==='ics'))note=mk&&mk.state==='loading'?'Loading Google Calendar…':mk&&mk.state==='error'?'Showing next two weeks only · couldn\'t load this month':(cal.src==='oauth'?('Showing · '+esc(gcalCalLabel||'Primary')+(cal.who?' · '+esc(cal.who):'')+(viewer.email?' · '+esc(viewer.email):'')):('Google Calendar synced'+(cal.who?' · '+esc(cal.who):'')));
   else if(cal.state==='loading')note='Loading Google Calendar…';
   else if(cal.state==='approval'||cal.state==='setup'||cal.state==='idle')note='Sign in with Google to sync your calendar <button data-calconnect>Sign in</button>';
   else if(cal.state==='api_off')note='Enable <a href="'+(cal.apiUrl||'https://console.cloud.google.com/apis/library/calendar-json.googleapis.com')+'" target="_blank" rel="noopener">Google Calendar API</a> in Cloud Console, then <button data-calconnect>Retry</button>';
@@ -1332,6 +1420,9 @@ function renderCal(){
  loadCalMonth();
 }
 $('calSeg').addEventListener('click',e=>{const b=e.target.closest('[data-cs]');if(!b)return;calShow[b.dataset.cs]=calShow[b.dataset.cs]?0:1;try{localStorage.setItem('planify-calshow',JSON.stringify(calShow))}catch(err){}renderCal()});
+$('calPick').addEventListener('change',async()=>{const id=$('calPick').value;const hit=gcalCals.find(c=>c.id===id);gcalSetCalId(id,hit?hit.label:id);
+ gcalClearCache();Object.keys(calMonths||{}).forEach(k=>delete calMonths[k]);cal.events=[];cal.state='loading';renderNext();renderCal();
+ try{await loadGcalApi({force:1});toast('Showing · '+(gcalCalLabel||id))}catch(err){calFail(err)}});
 $('calNote').addEventListener('click',e=>{if(e.target.closest('[data-calconnect]'))connectCal()});
 $('calTodayList').addEventListener('click',e=>{if(e.target.closest('[data-calconnect]'))connectCal()});
 $('meBtn').onclick=()=>{if(window.claude&&typeof claude.use==='function'&&viewer.name)return;openGcalModal()};
@@ -1343,41 +1434,48 @@ $('gcalForm').addEventListener('submit',async e=>{e.preventDefault();const id=$(
  if(!gcalClientId()){toast('Add a Google OAuth Client ID first');document.querySelectorAll('.gcalAdmin').forEach(el=>el.hidden=false);$('gcalClientId').focus();return}
  await connectCal()});
 const STAGES=['Brief','Concept','Developed','Technical','On site','Handover'],NSTAT=['Not started','In progress','Done'];
+const NSTAT_CLS={'Not started':'ns-todo','In progress':'ns-doing','Done':'ns-done'};
 const PCATS=['IT Operational','IT Development'];
 const cats=()=>[...new Set([...PCATS,...S.projects.map(p=>p.cat).filter(c=>c&&c!=='IT')])];
 let pCat='All',pQuery='',pSort='due';
 const eur=n=>Math.round(n).toLocaleString('en-US')+' IDR';
-function renderProjects(){
- const liveP=S.projects.filter(p=>p.p<100);
- const ip=S.projects.filter(p=>p.ns==='In progress').length,od=liveP.filter(p=>p.e<iso(today)).length;
- $('pSum').textContent=`${liveP.length} live · ${ip} in progress · ${od} past end date`;
- $('cats').innerHTML=['All',...cats()].map(c=>`<button class="${c===pCat?'on':''}" data-cat="${c}">${c}<span>${c==='All'?S.projects.length:S.projects.filter(p=>p.cat===c).length}</span></button>`).join('');
- const q=(pQuery||query);
- let ps=S.projects.filter(p=>(pCat==='All'||p.cat===pCat)&&(!q||(p.n+' '+p.c+' '+p.code+' '+p.area).toLowerCase().includes(q)));
- const sorts={due:(a,b)=>(a.p>=100)-(b.p>=100)||(a.e<b.e?-1:1),prog:(a,b)=>b.p-a.p,name:(a,b)=>a.n.localeCompare(b.n)};
- ps.sort(sorts[pSort]||sorts.due);
+function pStatus(p){if(p.ns&&NSTAT.includes(p.ns))return p.ns;if(p.p>=100)return'Done';if(p.p>0||(p.st&&p.st>1))return'In progress';return'Not started'}
+function projectCard(p){const left=dd(p.e,iso(today)),done=p.p>=100||pStatus(p)==='Done';
+ const dueT=done?'Done':left<0?`${-left}d overdue`:left===0?'Due today':left<=7?`Due in ${left}d`:`Due ${fmtD(p.e)}`;
  const yr=String(today.getFullYear()),fdy=s=>s.slice(0,4)===yr?fmtD(s):pd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
- $('pgrid').innerHTML=ps.map(p=>{const left=dd(p.e,iso(today)),done=p.p>=100;
-  const dueT=done?'Done':left<0?`${-left}d overdue`:left===0?'Due today':left<=7?`Due in ${left}d`:`Due ${fmtD(p.e)}`;
-  const meta=`${fdy(p.s)} → ${fdy(p.e)} · ${dd(p.e,p.s)+1}d`;
-  const ctl=p.ns?`<select class="psel" data-pns="${p.id}" aria-label="Status of ${esc(p.n)}">${NSTAT.map(s=>`<option${s===p.ns?' selected':''}>${s}</option>`).join('')}</select>`
-   :`<select class="psel" data-pst="${p.id}" aria-label="Stage of ${esc(p.n)}">${STAGES.map((s,i)=>`<option value="${i+1}"${i+1===p.st?' selected':''}>${s}</option>`).join('')}</select>`;
-  return `<article class="pc" data-id="${p.id}">
+ const meta=`${fdy(p.s)} → ${fdy(p.e)} · ${dd(p.e,p.s)+1}d`;
+ const st=pStatus(p);
+ const ctl=`<select class="psel" data-pns="${p.id}" aria-label="Status of ${esc(p.n)}">${NSTAT.map(s=>`<option${s===st?' selected':''}>${s}</option>`).join('')}</select>`;
+ return `<article class="pc" data-id="${p.id}">
   <div class="pt"><span class="ptl"><span class="code">${esc(p.code)}</span><select class="pcat${PCATS.includes(p.cat)?'':' unset'}" data-pcat="${p.id}" aria-label="Category of ${esc(p.n)}">${PCATS.includes(p.cat)?'':'<option value="" selected>Category</option>'}${[...new Set([...PCATS,...(p.cat&&p.cat!=='IT'&&!PCATS.includes(p.cat)?[p.cat]:[])])].map(c=>`<option${c===p.cat?' selected':''}>${esc(c)}</option>`).join('')}</select></span><span class="dueF${!done&&left<0?' late':left<=7&&!done?' soon':''}">${dueT}</span></div>
   <h3>${esc(p.n)}</h3>
   <div class="cl">${esc(meta)}</div>
   <div class="pprog"><i class="${done?'ok':''}" style="width:${Math.max(0,Math.min(100,p.p))}%"></i></div>
   <div class="pf">${ctl}</div>
-  </article>`}).join('')||(S.projects.length?'<div class="empty">No projects match</div>':'<div class="empty">No projects yet. Use <b>New project</b> to add your first one.</div>');
+  </article>`}
+function renderProjects(){
+ const liveP=S.projects.filter(p=>pStatus(p)!=='Done');
+ const ip=S.projects.filter(p=>pStatus(p)==='In progress').length,od=liveP.filter(p=>p.e<iso(today)).length;
+ $('pSum').textContent=`${liveP.length} live · ${ip} in progress · ${od} past end date`;
+ $('cats').innerHTML=['All',...cats()].map(c=>`<button class="${c===pCat?'on':''}" data-cat="${c}">${c}<span>${c==='All'?S.projects.length:S.projects.filter(p=>p.cat===c).length}</span></button>`).join('');
+ const q=(pQuery||query);
+ let ps=S.projects.filter(p=>(pCat==='All'||p.cat===pCat)&&(!q||(p.n+' '+p.c+' '+p.code+' '+p.area).toLowerCase().includes(q)));
+ const sorts={due:(a,b)=>(pStatus(a)==='Done')-(pStatus(b)==='Done')||(a.e<b.e?-1:1),prog:(a,b)=>b.p-a.p,name:(a,b)=>a.n.localeCompare(b.n)};
+ ps.sort(sorts[pSort]||sorts.due);
+ if(!S.projects.length){$('pgrid').innerHTML='<div class="empty">No projects yet. Use <b>New project</b> to add your first one.</div>';return}
+ if(!ps.length){$('pgrid').innerHTML='<div class="empty">No projects match</div>';return}
+ $('pgrid').innerHTML=NSTAT.map(st=>{
+  const list=ps.filter(p=>pStatus(p)===st);
+  const cls=NSTAT_CLS[st]||'';
+  return `<section class="psec ${cls}" aria-label="${esc(st)}"><div class="psecHd"><h2>${esc(st)}</h2><span class="cnt">${list.length}</span></div>${list.length?`<div class="psecGrid">${list.map(projectCard).join('')}</div>`:`<div class="psecEmpty">None</div>`}</section>`
+ }).join('');
 }
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(b){pCat=b.dataset.cat;renderProjects()}});
 $('pq').addEventListener('input',e=>{pQuery=e.target.value.trim().toLowerCase();renderProjects()});
 $('psort').addEventListener('change',e=>{pSort=e.target.value;renderProjects()});
 $('pgrid').addEventListener('change',e=>{const pc=e.target.closest('[data-pcat]');if(pc){const p=S.projects.find(x=>x.id==pc.dataset.pcat);snap();p.cat=pc.value;save();renderAll();toast(`${p.n} → ${p.cat}`);return}
- const g=e.target.closest('[data-pst]');if(g){const p=S.projects.find(x=>x.id==g.dataset.pst);snap();p.st=+g.value;save();renderAll();toast(`${p.n}: ${STAGES[p.st-1]}`);return}
- const s=e.target.closest('[data-pns]');if(!s)return;const p=S.projects.find(x=>x.id==s.dataset.pns);snap();p.ns=s.value;save();renderAll();toast(`${p.n}: ${p.ns}`)});
-$('pgrid').addEventListener('click',e=>{const d=e.target.closest('[data-st]');if(!d)return;const p=S.projects.find(x=>x.id==d.closest('.pc').dataset.id);snap();p.st=+d.dataset.st;if(p.st===6&&p.p<90)p.p=90;save();renderAll();toast(`${p.n}: ${STAGES[p.st-1]}`)});
-$('pCopy').addEventListener('click',async()=>{const rows=[['Code','Project','Client','Category','Status','Progress %','Due'],...S.projects.map(p=>[p.code,p.n,p.c,p.cat,p.ns||STAGES[p.st-1],p.p,p.e])];
+ const s=e.target.closest('[data-pns]');if(!s)return;const p=S.projects.find(x=>x.id==s.dataset.pns);if(!p)return;snap();p.ns=s.value;if(p.ns==='Done')p.p=100;else if(p.ns==='Not started')p.p=0;else if(p.p>=100)p.p=50;save();renderAll();toast(`${p.n}: ${p.ns}`)});
+$('pCopy').addEventListener('click',async()=>{const rows=[['Code','Project','Client','Category','Status','Progress %','Due'],...S.projects.map(p=>[p.code,p.n,p.c,p.cat,pStatus(p),p.p,p.e])];
  const csv=rows.map(r=>r.map(v=>/[",]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\n');
  try{await navigator.clipboard.writeText(csv);toast('Projects copied as CSV')}catch(err){toast('Copy was blocked by the browser')}});
 let subF='all',subSort='name',purF='all',openMenu=null;
@@ -1516,7 +1614,15 @@ $('notes').addEventListener('click',e=>{e.stopPropagation();const all=noteItems(
  else return;
  S.nread=S.nread.filter(k=>all.includes(k));S.ndis=S.ndis.filter(k=>all.includes(k));save();renderNotes()});
 function syncProg(){S.projects.forEach(p=>{if(p.ns)p.p=p.ns==='Done'?100:p.ns==='Not started'?0:Math.max(1,Math.min(99,Math.round(dd(iso(today),p.s)/Math.max(1,dd(p.e,p.s))*100)))})}
+function currentView(){let v=location.hash.slice(1);if(v==='studio'||v==='ai')v='home';return VIEWS.includes(v)?v:'home'}
+function paintCurrent(){syncProg();const v=currentView();
+ if(v==='home')renderStudio();else if(v==='calendar')renderCal();else if(v==='tasks')renderBoard();
+ else if(v==='projects')renderProjects();else if(v==='subscriptions')renderSubs();else if(v==='purchases')renderPurs();
+ renderNotes()}
 function renderAll(){syncProg();renderStudio();renderBoard();renderCal();renderProjects();renderSubs();renderPurs();renderNotes()}
+function warmHiddenViews(){whenIdle(()=>{const v=currentView();
+ if(v!=='home')renderStudio();if(v!=='tasks')renderBoard();if(v!=='calendar')renderCal();
+ if(v!=='projects')renderProjects();if(v!=='subscriptions')renderSubs();if(v!=='purchases')renderPurs()},isMobileApp?700:150)}
 
 /* Planify AI — chat + slideshow (prompt only; no Planify data to the model) */
 const AI_CHAT_LS='planify-ai-chat',AI_DECK_LS='planify-ai-deck';
@@ -1602,12 +1708,15 @@ $('aiPanel').addEventListener('click',aiClick);
 $('aiPanel').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='aiChatIn'){e.preventDefault();aiSend()}});
 
 const VIEWS=['home','calendar','tasks','projects','subscriptions','purchases'];
-function route(){let v=location.hash.slice(1);if(v==='studio'||v==='ai')v='home';const ok=VIEWS.includes(v)?v:'home';
- VIEWS.forEach(k=>$('v-'+k).hidden=k!==ok);document.querySelectorAll('.nav a').forEach(a=>{const on=a.dataset.v===ok;a.classList.toggle('on',on);if(on)try{a.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}catch(e){}});
- if(ok==='home'||ok==='calendar')gcalRefreshSoon()}
+function route(){const ok=currentView(),prev=route._v;
+ VIEWS.forEach(k=>$('v-'+k).hidden=k!==ok);document.querySelectorAll('.nav a').forEach(a=>{const on=a.dataset.v===ok;a.classList.toggle('on',on);if(on)try{a.scrollIntoView({inline:'center',block:'nearest',behavior:isMobileApp?'auto':'smooth'})}catch(e){}});
+ if(prev&&prev!==ok){if(ok==='home')renderStudio();else if(ok==='calendar')renderCal();else if(ok==='tasks')renderBoard();
+  else if(ok==='projects')renderProjects();else if(ok==='subscriptions')renderSubs();else if(ok==='purchases')renderPurs()}
+ route._v=ok;if(ok==='home'||ok==='calendar')gcalRefreshSoon()}
 addEventListener('hashchange',route);
-addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')gcalRefreshSoon()});
-addEventListener('focus',gcalRefreshSoon);
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){gcalRefreshSoon({resume:1});cloudSync({forcePull:1})}});
+addEventListener('focus',()=>{gcalRefreshSoon({resume:1});cloudSync({forcePull:1})});
+addEventListener('online',()=>{gcalRefreshSoon({resume:1});cloudSync({forcePull:1})});
 
 $('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tlMode=b.dataset.m;try{localStorage.setItem('planify-tl',tlMode)}catch(err){}renderTimeline()});
 $('q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();renderAll()});
@@ -1638,9 +1747,14 @@ $('form').addEventListener('submit',e=>{e.preventDefault();const t=$('fTitle').v
  else{const [H,M]=($('fStart').value||'10:00').split(':').map(Number),d=Math.max(.25,Math.min(8,+$('fDur').value||1)),s=Math.max(START,Math.min(START+SPAN-d,H+Math.round(M/15)/4));S.sessions.push({id,who,s,d,t,ty:tyv});toast('Session booked at '+hm(s))}
  save();renderAll();$('modal').hidden=true});
 
-route();renderAll();initCal();initUser();renderAi();
-setInterval(renderStudio,60000);
-if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{})})}
+route();paintCurrent();initUser();renderAi();
+whenIdle(()=>{initCal();warmHiddenViews()},isMobileApp?120:0);
+setInterval(()=>{if(document.hidden)return;if(!$('v-home').hidden)renderStudio()},60000);
+setInterval(()=>{if(document.hidden)return;cloudSync({forcePull:1,quiet:1})},isMobileApp?90000:60000);
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('/sw.js').catch(()=>{});
+ let refreshing=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;refreshing=1;location.reload()});
+}
 }
 </script>
 </body>
