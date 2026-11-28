@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#141414">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planify">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Planify - Project and Finance Planner for Luna Beach Club</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -638,20 +643,23 @@ const SEED={
  purs:SUBSGET_PRS,
  tasks:NOTION_TASKS};
 const $=id=>document.getElementById(id);
-let S;try{S=JSON.parse(localStorage.getItem('planify-v2'))}catch(e){}
-if(!S||!S.sessions)S=JSON.parse(JSON.stringify(SEED));
-if(!S.subs||(S.subs[0]&&!S.subs[0].pri))S.subs=JSON.parse(JSON.stringify(SEED.subs));
-if(!S.subsgetPR1){S.purs=[...JSON.parse(JSON.stringify(SUBSGET_PRS)),...(S.purs||[]).filter(p=>p.id>1e9)];S.subsgetPR1=1}
-if(!S.subsget1){S.subs=[...JSON.parse(JSON.stringify(SUBSGET_SUBS)),...S.subs.filter(s=>s.id>1e9)];S.subsget1=1}if(!S.purs||(S.purs[0]&&!S.purs[0].no))S.purs=JSON.parse(JSON.stringify(SEED.purs));
 const BASECOLS=[['todo','To do'],['doing','In progress'],['review','For review'],['done','Done']];
-if(!S.notionP1){S.projects=[...JSON.parse(JSON.stringify(NOTION_PROJECTS)),...(S.projects||[]).filter(p=>p.id>1e9)];S.notionP1=1}
-if(!S.rmPlans1){S.projects=S.projects.filter(p=>p.id!==7000&&p.id!==7001);S.rmPlans1=1}
-if(!S.notionV1){S.tasks=[...JSON.parse(JSON.stringify(NOTION_TASKS)),...(S.tasks||[]).filter(t=>t.id>1e9)];S.notionV1=1}
-if(!S.cols)S.cols=JSON.parse(JSON.stringify(BASECOLS));
-S.tasks.forEach(t=>{if(!S.cols.some(c=>c[0]===t.col))t.col='todo'});
-if(!S.projects)S.projects=JSON.parse(JSON.stringify(SEED.projects));
-if(!S.projCleared){S.projects=S.projects.filter(p=>p.id>1000);S.projCleared=1}
-S.projects.forEach(p=>{const d=SEED.projects.find(x=>x.id===p.id);if(d)for(const k in d)if(!(k in p))p[k]=d[k];p.cat=p.cat||'Architecture';p.st=p.st||1;p.fee=p.fee||0;p.fu=p.fu||0;p.team=p.team||[p.lead];p.code=p.code||'NL-'+String(p.id).slice(-3);p.area=p.area||''});
+function migrate(S){
+ if(!S||!S.sessions)S=JSON.parse(JSON.stringify(SEED));
+ if(!S.subs||(S.subs[0]&&!S.subs[0].pri))S.subs=JSON.parse(JSON.stringify(SEED.subs));
+ if(!S.subsgetPR1){S.purs=[...JSON.parse(JSON.stringify(SUBSGET_PRS)),...(S.purs||[]).filter(p=>p.id>1e9)];S.subsgetPR1=1}
+ if(!S.subsget1){S.subs=[...JSON.parse(JSON.stringify(SUBSGET_SUBS)),...S.subs.filter(s=>s.id>1e9)];S.subsget1=1}if(!S.purs||(S.purs[0]&&!S.purs[0].no))S.purs=JSON.parse(JSON.stringify(SEED.purs));
+ if(!S.notionP1){S.projects=[...JSON.parse(JSON.stringify(NOTION_PROJECTS)),...(S.projects||[]).filter(p=>p.id>1e9)];S.notionP1=1}
+ if(!S.rmPlans1){S.projects=S.projects.filter(p=>p.id!==7000&&p.id!==7001);S.rmPlans1=1}
+ if(!S.notionV1){S.tasks=[...JSON.parse(JSON.stringify(NOTION_TASKS)),...(S.tasks||[]).filter(t=>t.id>1e9)];S.notionV1=1}
+ if(!S.cols)S.cols=JSON.parse(JSON.stringify(BASECOLS));
+ S.tasks.forEach(t=>{if(!S.cols.some(c=>c[0]===t.col))t.col='todo'});
+ if(!S.projects)S.projects=JSON.parse(JSON.stringify(SEED.projects));
+ if(!S.projCleared){S.projects=S.projects.filter(p=>p.id>1000);S.projCleared=1}
+ S.projects.forEach(p=>{const d=SEED.projects.find(x=>x.id===p.id);if(d)for(const k in d)if(!(k in p))p[k]=d[k];p.cat=p.cat||'Architecture';p.st=p.st||1;p.fee=p.fee||0;p.fu=p.fu||0;p.team=p.team||[p.lead];p.code=p.code||'NL-'+String(p.id).slice(-3);p.area=p.area||''});
+ return S}
+function readApp(){try{return JSON.parse(localStorage.getItem('planify-v2'))}catch(e){return null}}
+let S=migrate(readApp());
 const DAYS=42,DAY=864e5;let tOff=0;
 const pd=s=>new Date(s+'T12:00');
 const dd=(a,b)=>Math.round((pd(a)-pd(b))/DAY);
@@ -660,7 +668,7 @@ const fmtD=s=>pd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 function rangeStart(){const d=new Date(today);d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)-7+tOff*7);return iso(d)}
 try{const m=localStorage.getItem('planify-mode');if(m)document.documentElement.dataset.mode=m}catch(e){}
 let undoStack=null,filter='all',query='',calM=new Date(today.getFullYear(),today.getMonth(),1);
-const save=()=>{try{localStorage.setItem('planify-v2',JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem('planify-v2',JSON.stringify(S))}catch(e){} scheduleSync()};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const ty=k=>TYPES.find(t=>t.k===k)||TYPES[0];
 const mem=id=>TEAM.find(m=>m.id===id)||TEAM[0];
@@ -1022,7 +1030,7 @@ function renderCal(){
  renderCalSide();
  loadCalMonth();
 }
-$('calSeg').addEventListener('click',e=>{const b=e.target.closest('[data-cf]');if(!b)return;calFilter=b.dataset.cf;try{localStorage.setItem('planify-calfilter',calFilter)}catch(err){}renderCal()});
+$('calSeg').addEventListener('click',e=>{const b=e.target.closest('[data-cf]');if(!b)return;calFilter=b.dataset.cf;try{localStorage.setItem('planify-calfilter',calFilter)}catch(err){} scheduleSync();renderCal()});
 $('v-calendar').addEventListener('click',e=>{if(!e.target.closest('[data-caladd]'))return;openM('task');$('fDue').value=iso(today)});
 $('calNote').addEventListener('click',e=>{if(e.target.closest('[data-calconnect]'))connectCal()});
 const STAGES=['Brief','Concept','Developed','Technical','On site','Handover'],NSTAT=['Not started','In progress','Done'];
@@ -1142,7 +1150,7 @@ $('purPri').addEventListener('change',e=>{purPri=e.target.value;renderPurs()});
 $('purStF').addEventListener('change',e=>{purSt=e.target.value;renderPurs()});
 $('colBtn').addEventListener('click',e=>{e.stopPropagation();colsOpen=!colsOpen;renderPurs()});
 $('colMenu').addEventListener('click',e=>e.stopPropagation());
-$('colMenu').addEventListener('change',e=>{const c=e.target.dataset.col;e.target.checked?hideCols.delete(c):hideCols.add(c);try{localStorage.setItem('planify-pcols',JSON.stringify([...hideCols]))}catch(err){}renderPurs()});
+$('colMenu').addEventListener('change',e=>{const c=e.target.dataset.col;e.target.checked?hideCols.delete(c):hideCols.add(c);try{localStorage.setItem('planify-pcols',JSON.stringify([...hideCols]))}catch(err){} scheduleSync();renderPurs()});
 document.addEventListener('click',()=>{if(colsOpen){colsOpen=false;$('colMenu').hidden=true}});
 $('purCopy').addEventListener('click',async()=>{const rows=[['PR no.','Item','Qty','Priority','Status','Reason','Requested by','Amount (IDR)','Needed by'],...S.purs.map(p=>[p.no,p.item,p.qty,PPRI[p.pri],PST[p.st],p.reason,p.by,p.amt||'',p.need||''])];
  const csv=rows.map(r=>r.map(v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\n');
@@ -1203,9 +1211,9 @@ function route(){let v=location.hash.slice(1);if(v==='studio')v='home';const ok=
  VIEWS.forEach(k=>$('v-'+k).hidden=k!==ok);document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok))}
 addEventListener('hashchange',route);
 
-$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tlMode=b.dataset.m;try{localStorage.setItem('planify-tl',tlMode)}catch(err){}renderTimeline()});
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tlMode=b.dataset.m;try{localStorage.setItem('planify-tl',tlMode)}catch(err){} scheduleSync();renderTimeline()});
 $('q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();renderAll()});
-$('mode').onclick=()=>{const r=document.documentElement,m=r.dataset.mode==='dark'?'light':'dark';r.dataset.mode=m;try{localStorage.setItem('planify-mode',m)}catch(e){}};
+$('mode').onclick=()=>{const r=document.documentElement,m=r.dataset.mode==='dark'?'light':'dark';r.dataset.mode=m;try{localStorage.setItem('planify-mode',m)}catch(e){} scheduleSync()};
 $('bell').addEventListener('click',e=>{e.stopPropagation();$('notes').hidden=!$('notes').hidden});
 document.addEventListener('click',e=>{if(!e.target.closest('#notes'))$('notes').hidden=true;const n=e.target.closest('[data-new]');if(n)openM(n.dataset.new)});
 $('calPrev').onclick=()=>{calM.setMonth(calM.getMonth()-1);renderCal()};
@@ -1231,8 +1239,147 @@ $('form').addEventListener('submit',e=>{e.preventDefault();const t=$('fTitle').v
  else{const [H,M]=($('fStart').value||'10:00').split(':').map(Number),d=Math.max(.25,Math.min(8,+$('fDur').value||1)),s=Math.max(START,Math.min(START+SPAN-d,H+Math.round(M/15)/4));S.sessions.push({id,who,s,d,t,ty:tyv});toast('Session booked at '+hm(s))}
  save();renderAll();$('modal').hidden=true});
 
+// One server copy for the browser and the installed app. localStorage is only the cache.
+let syncRev=0,hadRev=false,localDirty=false,dirtyGen=0,syncReady=false,syncSending=false,syncPending=false,syncBooting=false,syncStarted=false,syncTimer=0,followGen=0;
+try{const n=+localStorage.getItem('planify-sync-rev');if(n>0){syncRev=n;hadRev=true}}catch(e){}
+try{if(localStorage.getItem('planify-sync-dirty')==='1'){localDirty=true;dirtyGen=1}}catch(e){}
+const waitMs=ms=>new Promise(r=>setTimeout(r,ms));
+function cacheApp(){try{localStorage.setItem('planify-v2',JSON.stringify(S))}catch(e){}}
+function currentPrefs(){
+ const p={};
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('planify-')===0&&k!=='planify-v2'&&k!=='planify-sync-rev'&&k!=='planify-sync-dirty'){const v=localStorage.getItem(k);if(v!=null)p[k]=v}}}catch(e){}
+ p['planify-mode']=document.documentElement.dataset.mode==='dark'?'dark':'light';
+ p['planify-tl']=tlMode==='subs'?'subs':'projects';
+ p['planify-calfilter']=CAL_FILTERS.includes(calFilter)?calFilter:'all';
+ p['planify-pcols']=JSON.stringify([...hideCols]);
+ return p}
+function applyPrefs(p){
+ if(!p||typeof p!=='object')return;
+ Object.keys(p).forEach(k=>{if(k.indexOf('planify-')!==0||k==='planify-v2'||k==='planify-sync-rev'||k==='planify-sync-dirty'||typeof p[k]!=='string')return;try{localStorage.setItem(k,p[k])}catch(e){}});
+ if(p['planify-mode']==='dark'||p['planify-mode']==='light')document.documentElement.dataset.mode=p['planify-mode'];
+ if(p['planify-tl']==='subs'||p['planify-tl']==='projects')tlMode=p['planify-tl'];
+ if(CAL_FILTERS.includes(p['planify-calfilter']))calFilter=p['planify-calfilter'];
+ if(typeof p['planify-pcols']==='string'){try{const c=JSON.parse(p['planify-pcols']);if(Array.isArray(c))hideCols=new Set(c)}catch(e){}}}
+function mergeApp(server,local){
+ const out=JSON.parse(JSON.stringify(server||{}));
+ const loc=local||{};
+ ['sessions','projects','subs','purs','tasks'].forEach(k=>{
+  const a=Array.isArray(out[k])?out[k]:[];
+  const seen=new Set(a.map(x=>x&&x.id));
+  (Array.isArray(loc[k])?loc[k]:[]).forEach(item=>{if(item&&item.id>1e9&&!seen.has(item.id)){a.push(item);seen.add(item.id)}});
+  out[k]=a});
+ const cols=Array.isArray(out.cols)?out.cols.slice():[];
+ const ck=new Set(cols.map(c=>c&&c[0]));
+ (Array.isArray(loc.cols)?loc.cols:[]).forEach(c=>{if(c&&typeof c[0]==='string'&&/^c\d+$/.test(c[0])&&!ck.has(c[0])){cols.push(c);ck.add(c[0])}});
+ if(cols.length)out.cols=cols;
+ if(Array.isArray(out.tasks))out.tasks.forEach(item=>{
+  if(!item)return;
+  const locItem=(Array.isArray(loc.tasks)?loc.tasks:[]).find(x=>x&&x.id===item.id);
+  const seed=NOTION_TASKS.find(x=>x.id===item.id);
+  if(locItem&&seed&&locItem.col&&locItem.col!==seed.col&&locItem.col!==item.col)item.col=locItem.col;
+ });
+ out.nread=[...new Set([...(out.nread||[]),...(loc.nread||[])])];
+ out.ndis=[...new Set([...(out.ndis||[]),...(loc.ndis||[])])];
+ return out}
+function blockSync(){
+ const m=$('modal'),m2=$('modal2');
+ if((m&&!m.hidden)||(m2&&!m2.hidden))return true;
+ if(drag||dragTask)return true;
+ const ae=document.activeElement;
+ if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.id!=='q'&&ae.id!=='pq'&&ae.id!=='purQ')return true;
+ return false}
+function adoptRemote(doc){
+ if(!doc||!doc.app||typeof doc.rev!=='number'||localDirty||syncSending)return;
+ if(doc.rev<=syncRev)return;
+ S=migrate(doc.app);cacheApp();applyPrefs(doc.prefs);syncRev=doc.rev;hadRev=true;undoStack=null;
+ try{localStorage.setItem('planify-sync-rev',String(syncRev))}catch(e){}
+ renderAll()}
+async function asState(r){
+ if(!r||!r.ok)return null;
+ const ct=r.headers.get('content-type')||'';
+ if(ct.indexOf('json')<0)return null;
+ try{const doc=await r.json();if(!doc||typeof doc.rev!=='number')return null;return doc}catch(e){return null}}
+function fetchState(after){return fetch(after==null?'/api/state':'/api/state?after='+after,{cache:'no-store'}).then(asState).catch(()=>null)}
+function scheduleSync(){
+ dirtyGen++;localDirty=true;
+ try{localStorage.setItem('planify-sync-dirty','1')}catch(e){}
+ if(!syncReady)return;
+ syncPending=true;clearTimeout(syncTimer);
+ const gen=dirtyGen;
+ syncTimer=setTimeout(()=>{syncPending=false;pushSync(gen)},80)}
+async function pushSync(gen){
+ if(syncSending)return;
+ syncSending=true;
+ try{
+  let base=syncRev;
+  for(let attempt=0;attempt<2;attempt++){
+   const r=await fetch('/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({baseRev:base,app:S,prefs:currentPrefs()})});
+   if(r.status===409){const cur=await asState(r);if(!cur)break;base=cur.rev||0;syncRev=base;continue}
+   const doc=await asState(r);if(!doc)break;
+   syncRev=doc.rev;hadRev=true;
+   if(gen===dirtyGen){localDirty=false;try{localStorage.setItem('planify-sync-rev',String(syncRev));localStorage.removeItem('planify-sync-dirty')}catch(e){}}
+   break}
+ }catch(e){}
+ syncSending=false;
+ if(localDirty)pushSync(dirtyGen)}
+async function nudge(){
+ if(!syncReady||syncSending||localDirty||syncPending||blockSync())return;
+ const gen=dirtyGen,doc=await fetchState();
+ if(!doc||gen!==dirtyGen||localDirty||syncSending||blockSync())return;
+ if(doc.rev&&doc.rev!==syncRev)adoptRemote(doc)}
+function startFollow(){
+ const gen=++followGen;
+ (async function loop(){
+  while(gen===followGen&&syncReady){
+   if(document.hidden){await waitMs(1000);continue}
+   const doc=await fetchState(syncRev);
+   if(gen!==followGen)return;
+   if(!doc){await waitMs(3000);continue}
+   if(doc.rev&&doc.rev!==syncRev){
+    while(gen===followGen&&(blockSync()||localDirty||syncSending||syncPending))await waitMs(200);
+    if(!localDirty&&!syncSending&&doc.rev>syncRev)adoptRemote(doc)}
+  }
+ })()}
+function wireFollow(){
+ startFollow();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)nudge()});
+ window.addEventListener('focus',nudge);
+ window.addEventListener('pageshow',nudge);
+ window.addEventListener('online',nudge);
+ setInterval(()=>{if(!document.hidden)nudge()},3000)}
+async function startSync(){
+ if(syncBooting||syncStarted)return;
+ syncBooting=true;
+ const doc=await fetchState();
+ syncBooting=false;
+ if(!doc){setTimeout(startSync,15000);return}
+ syncStarted=true;syncReady=true;
+ if(localDirty||!doc.rev){syncRev=doc.rev||0;await pushSync(dirtyGen);wireFollow();return}
+ if(!hadRev){
+  const merged=migrate(mergeApp(doc.app,S));
+  const base=migrate(JSON.parse(JSON.stringify(doc.app)));
+  const changed=JSON.stringify(merged)!==JSON.stringify(base);
+  S=merged;cacheApp();
+  if(doc.prefs&&Object.keys(doc.prefs).length)applyPrefs(doc.prefs);
+  syncRev=doc.rev;undoStack=null;
+  if(changed)await pushSync(dirtyGen);
+  else try{localStorage.setItem('planify-sync-rev',String(syncRev))}catch(e){}
+  renderAll();wireFollow();return}
+ if(doc.rev!==syncRev)adoptRemote(doc);
+ wireFollow()}
+
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='planify-reload')location.reload()});
+ navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>{
+  const check=()=>reg.update().catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+  window.addEventListener('focus',check);
+  setInterval(check,3600000);
+ }).catch(()=>{});
+}
 route();renderAll();initCal();initUser();
 setInterval(renderStudio,60000);
+startSync();
 }
 </script>
 </body>
