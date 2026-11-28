@@ -21,6 +21,7 @@ PUT /api/state
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import threading
@@ -121,7 +122,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         return
 
-    def _send(self, code, payload, content_type="application/json; charset=utf-8"):
+    def _send(self, code, payload, content_type="application/json; charset=utf-8", cache_control="no-store"):
         if isinstance(payload, (dict, list)):
             body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         elif isinstance(payload, bytes):
@@ -131,7 +132,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache_control)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(body)
@@ -141,14 +142,45 @@ class Handler(BaseHTTPRequestHandler):
         if root is None or self.command != "GET":
             self._send(404, {"error": "not found"})
             return
-        if path in ("/", "/index.html"):
-            file = root / "index.html"
-            if not file.is_file():
-                self._send(404, {"error": "not found"})
-                return
-            self._send(200, file.read_bytes(), "text/html; charset=utf-8")
+        rel = "index.html" if path in ("/", "") else path.lstrip("/")
+        if not rel or any(part in ("", ".", "..") for part in rel.split("/")):
+            self._send(404, {"error": "not found"})
             return
-        self._send(404, {"error": "not found"})
+        root_resolved = root.resolve()
+        file = (root_resolved / rel).resolve()
+        if file != root_resolved and root_resolved not in file.parents:
+            self._send(404, {"error": "not found"})
+            return
+        if not file.is_file():
+            self._send(404, {"error": "not found"})
+            return
+        types = {
+            ".html": "text/html; charset=utf-8",
+            ".js": "text/javascript",
+            ".webmanifest": "application/manifest+json",
+            ".png": "image/png",
+            ".svg": "image/svg+xml",
+            ".ico": "image/x-icon",
+            ".css": "text/css; charset=utf-8",
+            ".json": "application/json; charset=utf-8",
+        }
+        cache = "no-cache" if file.name in ("sw.js", "index.html", "manifest.webmanifest") else "public, max-age=86400"
+        body = file.read_bytes()
+        etag = '"' + hashlib.sha256(body).hexdigest()[:16] + '"'
+        if self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", cache)
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", types.get(file.suffix.lower(), "application/octet-stream"))
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", cache)
+        self.send_header("ETag", etag)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_GET(self):
         parsed = urlsplit(self.path)

@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#141414">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planify">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Planify - Project and Finance Planner for Luna Beach Club</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -1285,6 +1290,7 @@ function blockSync(){
  return false}
 function adoptRemote(doc){
  if(!doc||!doc.app||typeof doc.rev!=='number'||localDirty||syncSending)return;
+ if(doc.rev<=syncRev)return;
  S=migrate(doc.app);cacheApp();applyPrefs(doc.prefs);syncRev=doc.rev;hadRev=true;undoStack=null;
  try{localStorage.setItem('planify-sync-rev',String(syncRev))}catch(e){}
  renderAll()}
@@ -1362,6 +1368,15 @@ async function startSync(){
  if(doc.rev!==syncRev)adoptRemote(doc);
  wireFollow()}
 
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='planify-reload')location.reload()});
+ navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>{
+  const check=()=>reg.update().catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+  window.addEventListener('focus',check);
+  setInterval(check,3600000);
+ }).catch(()=>{});
+}
 route();renderAll();initCal();initUser();
 setInterval(renderStudio,60000);
 startSync();

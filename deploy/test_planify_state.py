@@ -110,5 +110,32 @@ class StateApiTest(unittest.TestCase):
         self.assertEqual(doc["rev"], 0)
 
 
+class StaticAndWorkerTest(unittest.TestCase):
+    def test_sw_is_javascript_and_api_stays_json(self):
+        tmp = tempfile.TemporaryDirectory()
+        root = Path(tmp.name)
+        (root / "sw.js").write_text("/* planify-v7 */\n", encoding="utf-8")
+        (root / "index.html").write_text("<!doctype html><title>x</title>", encoding="utf-8")
+        state = root / "state.json"
+        httpd = mod.make_server(state, "127.0.0.1", 0, root)
+        port = httpd.server_address[1]
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            sw = urllib.request.urlopen(f"http://127.0.0.1:{port}/sw.js", timeout=5)
+            self.assertEqual(sw.status, 200)
+            self.assertTrue(sw.headers.get("Content-Type", "").startswith("text/javascript"))
+            self.assertIn("planify-v7", sw.read().decode())
+            api = urllib.request.urlopen(f"http://127.0.0.1:{port}/api/state", timeout=5)
+            self.assertIn("json", api.headers.get("Content-Type", ""))
+            self.assertEqual(json.loads(api.read().decode())["rev"], 0)
+            worker = (ROOT.parent / "sw.js").read_text(encoding="utf-8")
+            self.assertIn("const CACHE = 'planify-v7'", worker)
+            self.assertIn("url.pathname.startsWith('/api/')", worker)
+            self.assertNotIn("caches.match(req).then(cached =>", worker)
+        finally:
+            httpd.shutdown()
+            tmp.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main()

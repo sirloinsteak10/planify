@@ -10,6 +10,19 @@ mkdir -p $ROOT
 cp /tmp/planify-index.html $ROOT/index.html
 chmod 644 $ROOT/index.html
 
+# The installed app's worker (planify-v6) cached the page and GET /api/state.
+# Replacing that file is what lets the open PWA load this copy and see new saves.
+if [ -f /tmp/planify-sw.js ]; then
+  cp /tmp/planify-sw.js $ROOT/sw.js
+  chmod 644 $ROOT/sw.js
+else
+  echo "planify-sw.js missing from /tmp; the installed app will keep its cached shell" >&2
+fi
+if [ -f /tmp/planify-manifest.webmanifest ]; then
+  cp /tmp/planify-manifest.webmanifest $ROOT/manifest.webmanifest
+  chmod 644 $ROOT/manifest.webmanifest
+fi
+
 # Shared state for the browser and the installed app. Does not change auth snippets.
 if [ -f /tmp/planify-state.py ]; then
   install -d -o www-data -g www-data -m 750 /var/lib/planify
