@@ -760,14 +760,16 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
 <div class="modal" id="modal2" hidden><form id="form2"><h2 id="m2Title" style="font-size:24px;font-weight:700"></h2><div id="m2Body" style="display:grid;gap:12px"></div><div class="act"><button type="button" class="btn light" id="m2Cancel">Cancel</button><button class="btn" id="m2Ok">Save</button></div></form></div>
 <div class="modal" id="gcalModal" hidden>
  <form id="gcalForm" style="background:var(--card2);border-radius:24px;padding:24px;width:min(440px,100%);display:grid;gap:12px">
-  <h2 style="font-size:24px;font-weight:700">Sign in with Google</h2>
+  <h2 style="font-size:24px;font-weight:700">Google · device sync</h2>
   <p id="gcalStatus" style="margin:0;font-size:14px;color:var(--mute)"></p>
-  <p style="margin:0;font-size:14px;color:var(--mute)">Sign in as <b>romy@lunabeachclubbali.com</b> to load your Google Calendar automatically on Planify.</p>
+  <p id="gcalSyncLine" style="margin:0;font-size:14px;color:var(--mute)"></p>
+  <p style="margin:0;font-size:14px;color:var(--mute)">Sign in as <b>romy@lunabeachclubbali.com</b> on <b>both phone and web</b> so calendar and Planify data stay in sync.</p>
   <label class="gcalAdmin" hidden>Google OAuth Client ID<input id="gcalClientId" placeholder="123456789-abc.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
   <p class="gcalAdmin" hidden style="margin:0;font-size:13px;color:var(--mute)">One-time setup: Web client ID from Google Cloud Console. Authorized JS origin: <code>https://planify.lunabeachclubbali.com</code>. Enable Google Calendar API.</p>
   <div class="act">
    <button type="button" class="btn light" id="gcalClose">Close</button>
    <button type="button" class="btn light" id="gcalDisconnect" hidden>Sign out</button>
+   <button type="button" class="btn light" id="gcalSyncNow" hidden>Sync now</button>
    <button type="submit" class="btn" id="gcalConnect">Sign in with Google</button>
   </div>
  </form>
@@ -824,12 +826,15 @@ const fmtD=s=>pd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 function rangeStart(){const d=new Date(today);d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)-7+tOff*7);return iso(d)}
 try{const m=localStorage.getItem('planify-mode');if(m)document.documentElement.dataset.mode=m}catch(e){}
 let undoStack=null,filter='all',query='',calM=new Date(today.getFullYear(),today.getMonth(),1);
-const SYNC_META='planify-sync-meta',SYNC_URL='/api/ai/sync';
-let syncMeta={updatedAt:0,email:''},syncTimer=null,syncBusy=false,syncWanted=false;
+const SYNC_META='planify-sync-meta',SYNC_DIRTY='planify-sync-dirty',SYNC_URL='/api/ai/sync';
+let syncMeta={updatedAt:0,email:''},syncTimer=null,syncBusy=false,syncWanted=false,syncDirty=false,syncLastErr='',syncHintAt=0;
 try{syncMeta=Object.assign(syncMeta,JSON.parse(localStorage.getItem(SYNC_META)||'{}')||{})}catch(e){}
+try{syncDirty=localStorage.getItem(SYNC_DIRTY)==='1'}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem('planify-v2',JSON.stringify(S))}catch(e){}};
 const saveMeta=()=>{try{localStorage.setItem(SYNC_META,JSON.stringify(syncMeta))}catch(e){}};
-const save=()=>{saveLocal();scheduleCloudPush()};
+function setSyncDirty(v){syncDirty=!!v;try{if(syncDirty)localStorage.setItem(SYNC_DIRTY,'1');else localStorage.removeItem(SYNC_DIRTY)}catch(e){}}
+const save=()=>{saveLocal();setSyncDirty(true);scheduleCloudPush();
+ if(!(gcalToken||gcalLoadToken()||gcalLoadSession())&&Date.now()-syncHintAt>120000){syncHintAt=Date.now();toast('Sign in with Google to sync phone ↔ web')}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const ty=k=>TYPES.find(t=>t.k===k)||TYPES[0];
 const mem=id=>TEAM.find(m=>m.id===id)||TEAM[0];
@@ -1023,10 +1028,16 @@ function gcalWideRange(){const [a15,b15]=calRange();const [f,b]=typeof gridRange
  return [a.toISOString(),end.toISOString()]}
 function gcalFillMonths(evs){if(typeof gridRange!=='function')return;const [f,b]=gridRange(),k=iso(f);
  calMonths[k]={state:'ok',events:evs.filter(e=>e.end>f&&e.start<b),at:Date.now()}}
+function syncStatusText(){if(!(gcalToken||gcalLoadToken()||gcalLoadSession()))return'Sign in on this device to sync with the other.';
+ if(syncLastErr)return'Sync error · '+syncLastErr;
+ if(syncDirty)return'Local changes waiting to upload…';
+ if(syncMeta.updatedAt)return'Last synced · '+new Date(syncMeta.updatedAt).toLocaleString()+(syncMeta.email?' · '+syncMeta.email:'');
+ return'Signed in · waiting for first sync'}
 function openGcalModal(){const id=gcalClientId(),needSetup=!id;document.querySelectorAll('.gcalAdmin').forEach(el=>el.hidden=!needSetup);
- $('gcalClientId').value=id;const signed=!!(gcalToken||gcalLoadToken());
- $('gcalStatus').textContent=signed?('Signed in as '+(viewer.email||viewer.name||cal.who||'Google')+(cal.state==='ok'?' · calendar synced':'')):(cal.state==='loading'?'Signing in…':'Not signed in');
- $('gcalDisconnect').hidden=!signed;$('gcalConnect').textContent=signed?'Refresh calendar':'Sign in with Google';
+ $('gcalClientId').value=id;const signed=!!(gcalToken||gcalLoadToken()||gcalLoadSession());
+ $('gcalStatus').textContent=signed?('Signed in as '+(viewer.email||viewer.name||cal.who||'Google')+(cal.state==='ok'?' · calendar ok':'')):(cal.state==='loading'?'Signing in…':'Not signed in on this device');
+ const sl=$('gcalSyncLine');if(sl)sl.textContent=syncStatusText();
+ $('gcalDisconnect').hidden=!signed;$('gcalSyncNow').hidden=!signed;$('gcalConnect').textContent=signed?'Refresh calendar':'Sign in with Google';
  $('gcalModal').hidden=false;if(needSetup)$('gcalClientId').focus()}
 function closeGcalModal(){$('gcalModal').hidden=true}
 function loadGisScript(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
@@ -1091,28 +1102,46 @@ async function connectCal(){if(calMcp)return connectCalMcp();
    toast('Google Client ID is missing or invalid — paste a Web client ID from Google Cloud Console');return}
   calFail(err)}}
 function scheduleCloudPush(){syncWanted=true;clearTimeout(syncTimer);syncTimer=setTimeout(()=>cloudSync({push:1}),isMobileApp?1200:600)}
+function applyCloudData(j,tok,quiet){if(!j||!j.data||typeof j.data!=='object')return false;
+ S=j.data;saveLocal();setSyncDirty(false);
+ syncMeta={updatedAt:+j.updatedAt||Date.now(),email:j.email||(tok&&tok.email)||''};saveMeta();syncLastErr='';
+ renderAll();if(!quiet)toast('Synced across devices');
+ const sl=$('gcalSyncLine');if(sl&&!$('gcalModal').hidden)sl.textContent=syncStatusText();
+ return true}
 async function cloudSync(opts){const forcePull=opts&&opts.forcePull,pushOnly=opts&&opts.push,quiet=opts&&opts.quiet;
- const tok=gcalLoadToken()||await ensureGcalToken();if(!tok||!tok.access_token)return;
+ const tok=gcalLoadToken()||await ensureGcalToken();if(!tok||!tok.access_token){syncLastErr='not signed in';return}
  if(syncBusy){syncWanted=true;return}syncBusy=true;syncWanted=false;
  try{
-  let remoteAt=0,pulled=false;
-  if(!pushOnly||forcePull){
+  let remoteAt=0,hasRemote=false;
+  // Always check server first unless this is a pure deferred push with no pull requested
+  if(!pushOnly||forcePull||syncDirty){
    const r=await fetch(SYNC_URL,{headers:{Authorization:'Bearer '+tok.access_token},cache:'no-store'});
-   if(r.status===401){gcalSaveToken(null);return}
-   if(r.ok){const j=await r.json();remoteAt=+j.updatedAt||0;
-    if(j&&!j.empty&&j.data&&typeof j.data==='object'&&remoteAt>(+syncMeta.updatedAt||0)){
-     S=j.data;saveLocal();syncMeta={updatedAt:remoteAt,email:j.email||tok.email||''};saveMeta();
-     renderAll();if(!quiet)toast('Synced across devices');pulled=true}}}
-  if(pulled)return;
-  if(pushOnly||forcePull||!(+syncMeta.updatedAt)||(+syncMeta.updatedAt)>=remoteAt){
-   const updatedAt=Math.max(Date.now(),(+syncMeta.updatedAt||0)+1);
-   const put=await fetch(SYNC_URL,{method:'PUT',headers:{Authorization:'Bearer '+tok.access_token,'Content-Type':'application/json'},
-    body:JSON.stringify({updatedAt,data:S})});
-   if(put.status===401){gcalSaveToken(null);return}
-   if(put.ok){const j=await put.json();
-    if(j&&j.conflict&&j.data){S=j.data;saveLocal();syncMeta={updatedAt:+j.updatedAt||updatedAt,email:j.email||tok.email||''};saveMeta();renderAll();if(!quiet)toast('Synced across devices');return}
-    syncMeta={updatedAt:(j&&+j.updatedAt)||updatedAt,email:(j&&j.email)||tok.email||syncMeta.email||''};saveMeta()}}
- }catch(e){/* offline — keep local */}
+   if(r.status===401){gcalSaveToken(null);syncLastErr='session expired';return}
+   if(!r.ok){syncLastErr='server '+r.status;return}
+   const j=await r.json();remoteAt=+j.updatedAt||0;hasRemote=!(j&&j.empty)&&!!(j&&j.data);
+   const localAt=+syncMeta.updatedAt||0;
+   if(hasRemote){
+    if(remoteAt>localAt){applyCloudData(j,tok,quiet);return} // server newer → take it
+    if(!syncDirty&&remoteAt>=localAt){ // already in sync — do not overwrite server
+     syncMeta={updatedAt:remoteAt||localAt,email:j.email||tok.email||syncMeta.email||''};saveMeta();syncLastErr='';return}
+    if(syncDirty&&remoteAt>localAt){applyCloudData(j,tok,quiet);return} // dirty but server newer → server wins
+   }
+  }
+  // Upload only when we have local edits, or server is empty
+  if(!(syncDirty||pushOnly||!hasRemote))return;
+  if(!syncDirty&&hasRemote)return;
+  const updatedAt=Math.max(Date.now(),(+syncMeta.updatedAt||0)+1);
+  const put=await fetch(SYNC_URL,{method:'PUT',headers:{Authorization:'Bearer '+tok.access_token,'Content-Type':'application/json'},
+   body:JSON.stringify({updatedAt,data:S})});
+  if(put.status===401){gcalSaveToken(null);syncLastErr='session expired';return}
+  if(!put.ok){syncLastErr='upload '+put.status;return}
+  const out=await put.json();
+  if(out&&out.conflict&&out.data){applyCloudData(out,tok,quiet);return}
+  setSyncDirty(false);syncLastErr='';
+  syncMeta={updatedAt:(out&&+out.updatedAt)||updatedAt,email:(out&&out.email)||tok.email||syncMeta.email||''};saveMeta();
+  if(!quiet&&forcePull)toast('Uploaded to sync');
+  const sl=$('gcalSyncLine');if(sl&&!$('gcalModal').hidden)sl.textContent=syncStatusText();
+ }catch(e){syncLastErr=String(e&&e.message||'offline')}
  finally{syncBusy=false;if(syncWanted)scheduleCloudPush()}}
 async function disconnectGcal(){const tok=gcalLoadToken();if(tok&&window.google&&google.accounts&&google.accounts.oauth2){try{google.accounts.oauth2.revoke(tok.access_token,()=>{})}catch(e){}}
  gcalSaveToken(null);gcalClearCache();viewer={name:'',avatar:'',email:''};clearInterval(gcalPoll);gcalPoll=null;gcalInflight=null;gcalCals=[];gcalListAt=0;
@@ -1428,6 +1457,7 @@ $('calTodayList').addEventListener('click',e=>{if(e.target.closest('[data-calcon
 $('meBtn').onclick=()=>{if(window.claude&&typeof claude.use==='function'&&viewer.name)return;openGcalModal()};
 $('gcalClose').onclick=closeGcalModal;
 $('gcalDisconnect').onclick=()=>disconnectGcal();
+$('gcalSyncNow').onclick=async()=>{toast('Syncing…');await cloudSync({forcePull:1});openGcalModal()};
 $('gcalModal').addEventListener('click',e=>{if(e.target.id==='gcalModal')closeGcalModal()});
 $('gcalForm').addEventListener('submit',async e=>{e.preventDefault();const id=$('gcalClientId').value.trim();
  if(id){gcalSaveClient(id);if(!gcalClientId()){toast('Use a real Client ID ending in .apps.googleusercontent.com');document.querySelectorAll('.gcalAdmin').forEach(el=>el.hidden=false);$('gcalClientId').focus();return}}
