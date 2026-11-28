@@ -62,6 +62,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .me{font-weight:700;font-size:14px}
 .me{overflow:visible}.me .meimg{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .me::after{content:"";position:absolute;right:2px;bottom:2px;width:10px;height:10px;border-radius:50%;background:var(--ok);border:2px solid var(--bg)}
+.syncChip{height:36px;border-radius:999px;border:0;background:var(--card2);color:var(--mute);font:600 12.5px Outfit;padding:0 12px;box-shadow:0 1px 0 var(--line);white-space:nowrap}
+.syncChip.on{color:var(--ink)}.syncChip.err{color:#c0392b}.syncChip.wait{color:#b7791f}
 .btn{height:48px;border-radius:999px;border:0;background:var(--hero);color:var(--heroInk);font-weight:600;padding:0 20px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .btn.light{background:var(--card2);color:var(--ink);box-shadow:0 1px 0 var(--line)}
 .btn.sm{height:40px;padding:0 16px;font-size:15px}
@@ -627,6 +629,7 @@ html[data-mode=dark] .pchip,html[data-mode=dark] .pst select,html[data-mode=dark
     <button class="ib dark" id="bell" aria-label="Notifications"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.5 2H5z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="dot" id="bellN"></span></button>
     <div class="pop" id="notes" hidden></div>
    </div>
+   <button type="button" class="syncChip" id="syncChip" hidden title="Device sync">Sync</button>
    <button class="ib dark me" id="meBtn" aria-label="Sign in with Google" title="Sign in with Google"><span id="meIni">G</span></button>
    <button class="btn" id="newBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>New</span></button>
   </div>
@@ -827,15 +830,24 @@ function rangeStart(){const d=new Date(today);d.setHours(12,0,0,0);d.setDate(d.g
 try{const m=localStorage.getItem('planify-mode');if(m)document.documentElement.dataset.mode=m}catch(e){}
 let undoStack=null,filter='all',query='',calM=new Date(today.getFullYear(),today.getMonth(),1);
 const SYNC_META='planify-sync-meta',SYNC_DIRTY='planify-sync-dirty',SYNC_URL='/api/ai/sync';
-const SYNC_PUSH_MS=280,SYNC_POLL_MS=12000;
-let syncMeta={updatedAt:0,email:''},syncTimer=null,syncPoll=null,syncBusy=false,syncWanted=false,syncDirty=false,syncLastErr='',syncHintAt=0;
+const SYNC_PUSH_MS=200,SYNC_POLL_MS=4000;
+let syncMeta={updatedAt:0,rev:0,email:''},syncTimer=null,syncPoll=null,syncBusy=false,syncWanted=false,syncDirty=false,syncDirtyAt=0,syncLastErr='',syncHintAt=0,syncState='off';
 try{syncMeta=Object.assign(syncMeta,JSON.parse(localStorage.getItem(SYNC_META)||'{}')||{})}catch(e){}
-try{syncDirty=localStorage.getItem(SYNC_DIRTY)==='1'}catch(e){}
+try{const d=JSON.parse(localStorage.getItem(SYNC_DIRTY)||'null');if(d&&d.dirty){syncDirty=true;syncDirtyAt=+d.at||Date.now()}}catch(e){try{if(localStorage.getItem(SYNC_DIRTY)==='1'){syncDirty=true;syncDirtyAt=Date.now()}}catch(e2){}}
 const saveLocal=()=>{try{localStorage.setItem('planify-v2',JSON.stringify(S))}catch(e){}};
 const saveMeta=()=>{try{localStorage.setItem(SYNC_META,JSON.stringify(syncMeta))}catch(e){}};
-function setSyncDirty(v){syncDirty=!!v;try{if(syncDirty)localStorage.setItem(SYNC_DIRTY,'1');else localStorage.removeItem(SYNC_DIRTY)}catch(e){}}
-const save=()=>{saveLocal();setSyncDirty(true);scheduleCloudPush();
- if(!(gcalToken||gcalLoadToken()||gcalLoadSession())&&Date.now()-syncHintAt>180000){syncHintAt=Date.now();toast('Sign in with Google once — then phone and web sync automatically')}};
+function setSyncDirty(v){syncDirty=!!v;if(syncDirty)syncDirtyAt=Date.now();else syncDirtyAt=0;
+ try{if(syncDirty)localStorage.setItem(SYNC_DIRTY,JSON.stringify({dirty:1,at:syncDirtyAt}));else localStorage.removeItem(SYNC_DIRTY)}catch(e){}}
+function paintSyncChip(){const b=$('syncChip');if(!b)return;const signed=!!(gcalToken||gcalLoadToken()||gcalLoadSession());
+ b.hidden=!signed;if(!signed){syncState='off';return}
+ if(syncLastErr){syncState='err';b.className='syncChip err';b.textContent='Sync error';b.title=syncLastErr;return}
+ if(syncBusy||syncDirty){syncState='wait';b.className='syncChip wait';b.textContent=syncDirty?'Saving…':'Syncing…';return}
+ syncState='on';b.className='syncChip on';
+ const ago=syncMeta.updatedAt?Math.max(0,Math.round((Date.now()-syncMeta.updatedAt)/1000)):null;
+ b.textContent=ago==null?'Synced':ago<5?'Synced':ago<60?('Synced '+ago+'s'):('Synced '+Math.round(ago/60)+'m');
+ b.title=syncMeta.email?('Cloud sync · '+syncMeta.email):'Cloud sync on'}
+const save=()=>{saveLocal();setSyncDirty(true);paintSyncChip();scheduleCloudPush();
+ if(!(gcalToken||gcalLoadToken()||gcalLoadSession())&&Date.now()-syncHintAt>180000){syncHintAt=Date.now();toast('Sign in with Google on this device to sync with the other')}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const ty=k=>TYPES.find(t=>t.k===k)||TYPES[0];
 const mem=id=>TEAM.find(m=>m.id===id)||TEAM[0];
@@ -963,7 +975,7 @@ async function connectCalMcp(){if(!calMcp)return;cal.state='loading';renderNext(
  try{let r;try{r=await calMcp.callTool(GCAL,GTOOL,calInput)}catch(err){if(err&&err.code==='tool_error'&&!calSchema){calInput=await buildCalInput();r=await calMcp.callTool(GCAL,GTOOL,calInput)}else throw err}
   cal.events=normEvents(r.payload);calName(r.payload);cal.at=Date.now();cal.state='ok';cal.warn='';renderNext();if(!calSchema){calInput=await buildCalInput()}watchCal()}catch(err){calFail(err)}}
 let viewer={name:'',avatar:'',email:''};
-function renderMe(){const b=$('meBtn');if(!b)return;const signed=!!(viewer.name||viewer.email||(gcalToken||gcalLoadToken()));
+function renderMe(){paintSyncChip();const b=$('meBtn');if(!b)return;const signed=!!(viewer.name||viewer.email||(gcalToken||gcalLoadToken()||gcalLoadSession()));
  b.textContent='';
  if(viewer.avatar){const img=document.createElement('img');img.src=viewer.avatar;img.alt='';img.className='meimg';b.appendChild(img)}
  else{const s=document.createElement('span');s.id='meIni';s.textContent=signed?initials(viewer.name||viewer.email||'You'):'G';b.appendChild(s)}
@@ -1103,50 +1115,65 @@ async function connectCal(){if(calMcp)return connectCalMcp();
    toast('Google Client ID is missing or invalid — paste a Web client ID from Google Cloud Console');return}
   calFail(err)}}
 function scheduleCloudPush(){syncWanted=true;clearTimeout(syncTimer);syncTimer=setTimeout(()=>cloudSync({push:1,quiet:1}),SYNC_PUSH_MS)}
-function startAutoSync(){clearInterval(syncPoll);syncPoll=setInterval(()=>{if(document.hidden)return;cloudSync({forcePull:1,quiet:1})},SYNC_POLL_MS);
+function startAutoSync(){clearInterval(syncPoll);paintSyncChip();
+ syncPoll=setInterval(()=>{if(document.hidden)return;cloudSync({forcePull:1,quiet:1})},SYNC_POLL_MS);
  cloudSync({forcePull:1,quiet:1})}
 function flushSyncKeepalive(){if(!syncDirty)return;const tok=gcalLoadToken();if(!tok||!tok.access_token)return;
- const updatedAt=Math.max(Date.now(),(+syncMeta.updatedAt||0)+1);
+ const updatedAt=Math.max(Date.now(),(+syncMeta.updatedAt||0)+1,syncDirtyAt||0);
+ // Do NOT clear dirty here — keepalive may fail; regular sync will confirm.
  try{fetch(SYNC_URL,{method:'PUT',headers:{Authorization:'Bearer '+tok.access_token,'Content-Type':'application/json'},
-  body:JSON.stringify({updatedAt,data:S}),keepalive:true,cache:'no-store'});
-  setSyncDirty(false);syncMeta={updatedAt,email:tok.email||syncMeta.email||''};saveMeta()}catch(e){}}
+  body:JSON.stringify({updatedAt,dirtyAt:syncDirtyAt||updatedAt,data:S}),keepalive:true,cache:'no-store'})}catch(e){}}
 function applyCloudData(j,tok,quiet){if(!j||!j.data||typeof j.data!=='object')return false;
+ const prev=JSON.stringify({t:S.tasks,p:S.projects,u:S.purs,s:S.subs,c:S.cols,x:S.sessions});
  S=j.data;saveLocal();setSyncDirty(false);
- syncMeta={updatedAt:+j.updatedAt||Date.now(),email:j.email||(tok&&tok.email)||''};saveMeta();syncLastErr='';
- renderAll();if(!quiet)toast('Synced across devices');
+ syncMeta={updatedAt:+j.updatedAt||Date.now(),rev:+j.rev||syncMeta.rev||0,email:j.email||(tok&&tok.email)||''};saveMeta();syncLastErr='';
+ renderAll();paintSyncChip();
+ const next=JSON.stringify({t:S.tasks,p:S.projects,u:S.purs,s:S.subs,c:S.cols,x:S.sessions});
+ if(prev!==next&&!quiet)toast('Updated from other device');
  const sl=$('gcalSyncLine');if(sl&&!$('gcalModal').hidden)sl.textContent=syncStatusText();
  return true}
 async function cloudSync(opts){const forcePull=opts&&opts.forcePull,pushOnly=opts&&opts.push,quiet=opts&&opts.quiet;
- const tok=gcalLoadToken()||await ensureGcalToken();if(!tok||!tok.access_token){syncLastErr='not signed in';return}
- if(syncBusy){syncWanted=true;return}syncBusy=true;syncWanted=false;
+ const tok=gcalLoadToken()||await ensureGcalToken();if(!tok||!tok.access_token){syncLastErr='not signed in';paintSyncChip();return}
+ if(syncBusy){syncWanted=true;return}syncBusy=true;syncWanted=false;paintSyncChip();
  try{
-  let remoteAt=0,hasRemote=false;
+  let remoteAt=0,remoteRev=0,hasRemote=false;
+  // Fast path: meta check on poll when nothing dirty
+  if(forcePull&&!syncDirty&&!pushOnly){
+   const m=await fetch(SYNC_URL+'?meta=1',{headers:{Authorization:'Bearer '+tok.access_token},cache:'no-store'});
+   if(m.status===401){gcalSaveToken(null);syncLastErr='session expired';return}
+   if(m.ok){const meta=await m.json();remoteAt=+meta.updatedAt||0;remoteRev=+meta.rev||0;
+    if(meta.empty){/* fall through to full sync/upload seed */}
+    else if(remoteRev<=(+syncMeta.rev||0)&&remoteAt<=(+syncMeta.updatedAt||0)){syncLastErr='';paintSyncChip();return}
+   }
+  }
   if(!pushOnly||forcePull||syncDirty){
    const r=await fetch(SYNC_URL,{headers:{Authorization:'Bearer '+tok.access_token},cache:'no-store'});
    if(r.status===401){gcalSaveToken(null);syncLastErr='session expired';return}
    if(!r.ok){syncLastErr='server '+r.status;return}
-   const j=await r.json();remoteAt=+j.updatedAt||0;hasRemote=!(j&&j.empty)&&!!(j&&j.data);
-   const localAt=+syncMeta.updatedAt||0;
+   const j=await r.json();remoteAt=+j.updatedAt||0;remoteRev=+j.rev||0;hasRemote=!(j&&j.empty)&&!!(j&&j.data);
+   const localAt=+syncMeta.updatedAt||0,localRev=+syncMeta.rev||0;
    if(hasRemote){
-    if(remoteAt>localAt){applyCloudData(j,tok,quiet);return}
-    if(!syncDirty&&remoteAt>=localAt){
-     syncMeta={updatedAt:remoteAt||localAt,email:j.email||tok.email||syncMeta.email||''};saveMeta();syncLastErr='';return}
+    const remoteNewer=remoteRev>localRev||remoteAt>localAt;
+    const localNewer=syncDirty&&(syncDirtyAt>=remoteAt);
+    if(remoteNewer&&!localNewer){applyCloudData(j,tok,quiet);return}
+    if(!syncDirty){
+     syncMeta={updatedAt:Math.max(remoteAt,localAt),rev:Math.max(remoteRev,localRev),email:j.email||tok.email||syncMeta.email||''};saveMeta();syncLastErr='';return}
    }
   }
   if(!syncDirty&&hasRemote)return;
   if(!(syncDirty||!hasRemote))return;
-  const updatedAt=Math.max(Date.now(),(+syncMeta.updatedAt||0)+1);
+  const updatedAt=Math.max(Date.now(),(+syncMeta.updatedAt||0)+1,syncDirtyAt||0);
   const put=await fetch(SYNC_URL,{method:'PUT',headers:{Authorization:'Bearer '+tok.access_token,'Content-Type':'application/json'},
-   body:JSON.stringify({updatedAt,data:S})});
+   body:JSON.stringify({updatedAt,dirtyAt:syncDirtyAt||updatedAt,data:S})});
   if(put.status===401){gcalSaveToken(null);syncLastErr='session expired';return}
   if(!put.ok){syncLastErr='upload '+put.status;return}
   const out=await put.json();
   if(out&&out.conflict&&out.data){applyCloudData(out,tok,quiet);return}
   setSyncDirty(false);syncLastErr='';
-  syncMeta={updatedAt:(out&&+out.updatedAt)||updatedAt,email:(out&&out.email)||tok.email||syncMeta.email||''};saveMeta();
+  syncMeta={updatedAt:(out&&+out.updatedAt)||updatedAt,rev:(out&&+out.rev)||((+syncMeta.rev||0)+1),email:(out&&out.email)||tok.email||syncMeta.email||''};saveMeta();
   const sl=$('gcalSyncLine');if(sl&&!$('gcalModal').hidden)sl.textContent=syncStatusText();
  }catch(e){syncLastErr=String(e&&e.message||'offline')}
- finally{syncBusy=false;if(syncWanted)scheduleCloudPush()}}
+ finally{syncBusy=false;paintSyncChip();if(syncWanted)scheduleCloudPush()}}
 async function disconnectGcal(){const tok=gcalLoadToken();if(tok&&window.google&&google.accounts&&google.accounts.oauth2){try{google.accounts.oauth2.revoke(tok.access_token,()=>{})}catch(e){}}
  gcalSaveToken(null);gcalClearCache();viewer={name:'',avatar:'',email:''};clearInterval(gcalPoll);gcalPoll=null;gcalInflight=null;gcalCals=[];gcalListAt=0;
  try{localStorage.removeItem(GCAL_LIST_LS)}catch(e){}
@@ -1459,6 +1486,7 @@ $('calPick').addEventListener('change',async()=>{const id=$('calPick').value;con
 $('calNote').addEventListener('click',e=>{if(e.target.closest('[data-calconnect]'))connectCal()});
 $('calTodayList').addEventListener('click',e=>{if(e.target.closest('[data-calconnect]'))connectCal()});
 $('meBtn').onclick=()=>{if(window.claude&&typeof claude.use==='function'&&viewer.name)return;openGcalModal()};
+$('syncChip').onclick=async()=>{openGcalModal();toast('Syncing…');await cloudSync({forcePull:1});openGcalModal()};
 $('gcalClose').onclick=closeGcalModal;
 $('gcalDisconnect').onclick=()=>disconnectGcal();
 $('gcalSyncNow').onclick=async()=>{toast('Syncing…');await cloudSync({forcePull:1});openGcalModal()};

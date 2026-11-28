@@ -274,6 +274,7 @@ function readSyncFile(file) {
     return {
       email: j.email || '',
       updatedAt: +j.updatedAt || 0,
+      rev: +j.rev || 0,
       data: j.data
     };
   } catch (e) {
@@ -281,13 +282,15 @@ function readSyncFile(file) {
   }
 }
 
-async function handleSyncGet(req) {
+async function handleSyncGet(req, u) {
   const user = await googleUser(bearer(req));
   ensureSyncDir();
   const file = syncPath(user.email);
   const row = readSyncFile(file);
-  if (!row) return { empty: true, email: user.email, updatedAt: 0 };
-  return { empty: false, email: user.email, updatedAt: row.updatedAt, data: row.data };
+  const metaOnly = u.searchParams.get('meta') === '1';
+  if (!row) return { empty: true, email: user.email, updatedAt: 0, rev: 0 };
+  if (metaOnly) return { empty: false, email: user.email, updatedAt: row.updatedAt, rev: row.rev };
+  return { empty: false, email: user.email, updatedAt: row.updatedAt, rev: row.rev, data: row.data };
 }
 
 async function handleSyncPut(req, body) {
@@ -301,10 +304,20 @@ async function handleSyncPut(req, body) {
   ensureSyncDir();
   const file = syncPath(user.email);
   const existing = readSyncFile(file);
-  if (existing && existing.updatedAt > updatedAt) {
-    return { ok: true, conflict: true, email: user.email, updatedAt: existing.updatedAt, data: existing.data };
+  // Prefer the write if client edited after the stored version (dirtyAt), else LWW on updatedAt.
+  const dirtyAt = +body.dirtyAt || 0;
+  if (existing && existing.updatedAt > updatedAt && !(dirtyAt && dirtyAt >= existing.updatedAt)) {
+    return {
+      ok: true,
+      conflict: true,
+      email: user.email,
+      updatedAt: existing.updatedAt,
+      rev: existing.rev,
+      data: existing.data
+    };
   }
-  const payload = JSON.stringify({ email: user.email, updatedAt, data: body.data });
+  const rev = (existing && existing.rev ? existing.rev : 0) + 1;
+  const payload = JSON.stringify({ email: user.email, updatedAt, rev, data: body.data });
   if (Buffer.byteLength(payload) > SYNC_MAX) {
     const err = new Error('Sync payload too large');
     err.status = 413;
@@ -313,7 +326,7 @@ async function handleSyncPut(req, body) {
   const tmp = file + '.tmp';
   fs.writeFileSync(tmp, payload, { mode: 0o640 });
   fs.renameSync(tmp, file);
-  return { ok: true, conflict: false, email: user.email, updatedAt };
+  return { ok: true, conflict: false, email: user.email, updatedAt, rev };
 }
 
 const server = http.createServer(async (req, res) => {
@@ -336,7 +349,7 @@ const server = http.createServer(async (req, res) => {
   if (isSyncGet || isSyncPut) {
     try {
       if (isSyncGet) {
-        send(res, 200, await handleSyncGet(req));
+        send(res, 200, await handleSyncGet(req, u));
         return;
       }
       const body = await readBody(req, SYNC_MAX);
