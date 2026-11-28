@@ -827,14 +827,15 @@ function rangeStart(){const d=new Date(today);d.setHours(12,0,0,0);d.setDate(d.g
 try{const m=localStorage.getItem('planify-mode');if(m)document.documentElement.dataset.mode=m}catch(e){}
 let undoStack=null,filter='all',query='',calM=new Date(today.getFullYear(),today.getMonth(),1);
 const SYNC_META='planify-sync-meta',SYNC_DIRTY='planify-sync-dirty',SYNC_URL='/api/ai/sync';
-let syncMeta={updatedAt:0,email:''},syncTimer=null,syncBusy=false,syncWanted=false,syncDirty=false,syncLastErr='',syncHintAt=0;
+const SYNC_PUSH_MS=280,SYNC_POLL_MS=12000;
+let syncMeta={updatedAt:0,email:''},syncTimer=null,syncPoll=null,syncBusy=false,syncWanted=false,syncDirty=false,syncLastErr='',syncHintAt=0;
 try{syncMeta=Object.assign(syncMeta,JSON.parse(localStorage.getItem(SYNC_META)||'{}')||{})}catch(e){}
 try{syncDirty=localStorage.getItem(SYNC_DIRTY)==='1'}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem('planify-v2',JSON.stringify(S))}catch(e){}};
 const saveMeta=()=>{try{localStorage.setItem(SYNC_META,JSON.stringify(syncMeta))}catch(e){}};
 function setSyncDirty(v){syncDirty=!!v;try{if(syncDirty)localStorage.setItem(SYNC_DIRTY,'1');else localStorage.removeItem(SYNC_DIRTY)}catch(e){}}
 const save=()=>{saveLocal();setSyncDirty(true);scheduleCloudPush();
- if(!(gcalToken||gcalLoadToken()||gcalLoadSession())&&Date.now()-syncHintAt>120000){syncHintAt=Date.now();toast('Sign in with Google to sync phone ↔ web')}};
+ if(!(gcalToken||gcalLoadToken()||gcalLoadSession())&&Date.now()-syncHintAt>180000){syncHintAt=Date.now();toast('Sign in with Google once — then phone and web sync automatically')}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const ty=k=>TYPES.find(t=>t.k===k)||TYPES[0];
 const mem=id=>TEAM.find(m=>m.id===id)||TEAM[0];
@@ -1093,15 +1094,22 @@ async function loadGcalApi(opts){const soft=opts&&opts.soft,force=opts&&opts.for
 async function connectCal(){if(calMcp)return connectCalMcp();
  if(!gcalClientId()){cal.state='setup';renderNext();openGcalModal();toast('Add a real Google OAuth Client ID first');return}
  try{if(!(cal.state==='ok'&&cal.events.length)){cal.state='loading';renderNext()}
-  await requestGcalToken(false);await loadGcalApi({force:1});toast('Signed in · synced');closeGcalModal();
-  whenIdle(()=>cloudSync({forcePull:1}),100)}
+  await requestGcalToken(false);await loadGcalApi({force:1});toast('Signed in · auto-sync on');closeGcalModal();
+  await cloudSync({forcePull:1});startAutoSync()}
  catch(err){const msg=String(err&&err.message||err||'');
   if(!gcalClientId()||/invalid_client|OAuth client was not found|401/i.test(msg)){
    gcalSaveClient('');cal.state='setup';renderNext();openGcalModal();
    document.querySelectorAll('.gcalAdmin').forEach(el=>el.hidden=false);
    toast('Google Client ID is missing or invalid — paste a Web client ID from Google Cloud Console');return}
   calFail(err)}}
-function scheduleCloudPush(){syncWanted=true;clearTimeout(syncTimer);syncTimer=setTimeout(()=>cloudSync({push:1}),isMobileApp?1200:600)}
+function scheduleCloudPush(){syncWanted=true;clearTimeout(syncTimer);syncTimer=setTimeout(()=>cloudSync({push:1,quiet:1}),SYNC_PUSH_MS)}
+function startAutoSync(){clearInterval(syncPoll);syncPoll=setInterval(()=>{if(document.hidden)return;cloudSync({forcePull:1,quiet:1})},SYNC_POLL_MS);
+ cloudSync({forcePull:1,quiet:1})}
+function flushSyncKeepalive(){if(!syncDirty)return;const tok=gcalLoadToken();if(!tok||!tok.access_token)return;
+ const updatedAt=Math.max(Date.now(),(+syncMeta.updatedAt||0)+1);
+ try{fetch(SYNC_URL,{method:'PUT',headers:{Authorization:'Bearer '+tok.access_token,'Content-Type':'application/json'},
+  body:JSON.stringify({updatedAt,data:S}),keepalive:true,cache:'no-store'});
+  setSyncDirty(false);syncMeta={updatedAt,email:tok.email||syncMeta.email||''};saveMeta()}catch(e){}}
 function applyCloudData(j,tok,quiet){if(!j||!j.data||typeof j.data!=='object')return false;
  S=j.data;saveLocal();setSyncDirty(false);
  syncMeta={updatedAt:+j.updatedAt||Date.now(),email:j.email||(tok&&tok.email)||''};saveMeta();syncLastErr='';
@@ -1113,7 +1121,6 @@ async function cloudSync(opts){const forcePull=opts&&opts.forcePull,pushOnly=opt
  if(syncBusy){syncWanted=true;return}syncBusy=true;syncWanted=false;
  try{
   let remoteAt=0,hasRemote=false;
-  // Always check server first unless this is a pure deferred push with no pull requested
   if(!pushOnly||forcePull||syncDirty){
    const r=await fetch(SYNC_URL,{headers:{Authorization:'Bearer '+tok.access_token},cache:'no-store'});
    if(r.status===401){gcalSaveToken(null);syncLastErr='session expired';return}
@@ -1121,15 +1128,13 @@ async function cloudSync(opts){const forcePull=opts&&opts.forcePull,pushOnly=opt
    const j=await r.json();remoteAt=+j.updatedAt||0;hasRemote=!(j&&j.empty)&&!!(j&&j.data);
    const localAt=+syncMeta.updatedAt||0;
    if(hasRemote){
-    if(remoteAt>localAt){applyCloudData(j,tok,quiet);return} // server newer → take it
-    if(!syncDirty&&remoteAt>=localAt){ // already in sync — do not overwrite server
+    if(remoteAt>localAt){applyCloudData(j,tok,quiet);return}
+    if(!syncDirty&&remoteAt>=localAt){
      syncMeta={updatedAt:remoteAt||localAt,email:j.email||tok.email||syncMeta.email||''};saveMeta();syncLastErr='';return}
-    if(syncDirty&&remoteAt>localAt){applyCloudData(j,tok,quiet);return} // dirty but server newer → server wins
    }
   }
-  // Upload only when we have local edits, or server is empty
-  if(!(syncDirty||pushOnly||!hasRemote))return;
   if(!syncDirty&&hasRemote)return;
+  if(!(syncDirty||!hasRemote))return;
   const updatedAt=Math.max(Date.now(),(+syncMeta.updatedAt||0)+1);
   const put=await fetch(SYNC_URL,{method:'PUT',headers:{Authorization:'Bearer '+tok.access_token,'Content-Type':'application/json'},
    body:JSON.stringify({updatedAt,data:S})});
@@ -1139,7 +1144,6 @@ async function cloudSync(opts){const forcePull=opts&&opts.forcePull,pushOnly=opt
   if(out&&out.conflict&&out.data){applyCloudData(out,tok,quiet);return}
   setSyncDirty(false);syncLastErr='';
   syncMeta={updatedAt:(out&&+out.updatedAt)||updatedAt,email:(out&&out.email)||tok.email||syncMeta.email||''};saveMeta();
-  if(!quiet&&forcePull)toast('Uploaded to sync');
   const sl=$('gcalSyncLine');if(sl&&!$('gcalModal').hidden)sl.textContent=syncStatusText();
  }catch(e){syncLastErr=String(e&&e.message||'offline')}
  finally{syncBusy=false;if(syncWanted)scheduleCloudPush()}}
@@ -1186,9 +1190,9 @@ async function initCal(){if(!window.claude||typeof claude.use!=='function'){
  let tok=gcalLoadToken();if(!tok&&gcalLoadSession())tok=await ensureGcalToken();
  if(tok){gcalToken=tok;const cached=gcalLoadCache();
   if(cached){gcalApplyCache(cached);renderNext();if(typeof renderCal==='function'&&!$('v-calendar').hidden)renderCal();renderMe();
-   whenIdle(()=>{loadGcalApi({soft:1}).catch(()=>{});cloudSync({forcePull:1})},isMobileApp?500:120);return}
+   loadGcalApi({soft:1}).catch(()=>{});startAutoSync();return}
   cal.state='loading';renderNext();
-  try{await loadGcalApi({force:1});whenIdle(()=>cloudSync({forcePull:1}),200);return}catch(err){gcalSaveToken(null)}}
+  try{await loadGcalApi({force:1});startAutoSync();return}catch(err){gcalSaveToken(null)}}
  cal.state='loading';renderNext();
  if(await loadICS()){icsTimer=setInterval(loadICS,300000);return}
  cal.state='setup';renderNext();renderMe();return}
@@ -1744,9 +1748,11 @@ function route(){const ok=currentView(),prev=route._v;
   else if(ok==='projects')renderProjects();else if(ok==='subscriptions')renderSubs();else if(ok==='purchases')renderPurs()}
  route._v=ok;if(ok==='home'||ok==='calendar')gcalRefreshSoon()}
 addEventListener('hashchange',route);
-addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){gcalRefreshSoon({resume:1});cloudSync({forcePull:1})}});
-addEventListener('focus',()=>{gcalRefreshSoon({resume:1});cloudSync({forcePull:1})});
-addEventListener('online',()=>{gcalRefreshSoon({resume:1});cloudSync({forcePull:1})});
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){gcalRefreshSoon({resume:1});cloudSync({forcePull:1,quiet:1})}else flushSyncKeepalive()});
+addEventListener('focus',()=>{gcalRefreshSoon({resume:1});cloudSync({forcePull:1,quiet:1})});
+addEventListener('online',()=>{gcalRefreshSoon({resume:1});cloudSync({forcePull:1,quiet:1})});
+addEventListener('pageshow',()=>{cloudSync({forcePull:1,quiet:1})});
+addEventListener('pagehide',flushSyncKeepalive);
 
 $('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tlMode=b.dataset.m;try{localStorage.setItem('planify-tl',tlMode)}catch(err){}renderTimeline()});
 $('q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();renderAll()});
@@ -1778,9 +1784,10 @@ $('form').addEventListener('submit',e=>{e.preventDefault();const t=$('fTitle').v
  save();renderAll();$('modal').hidden=true});
 
 route();paintCurrent();initUser();renderAi();
-whenIdle(()=>{initCal();warmHiddenViews()},isMobileApp?120:0);
+whenIdle(()=>{initCal();warmHiddenViews()},isMobileApp?80:0);
 setInterval(()=>{if(document.hidden)return;if(!$('v-home').hidden)renderStudio()},60000);
-setInterval(()=>{if(document.hidden)return;cloudSync({forcePull:1,quiet:1})},isMobileApp?90000:60000);
+if(gcalLoadToken()||gcalLoadSession())startAutoSync();
+else setTimeout(()=>{if(gcalLoadToken()||gcalLoadSession())startAutoSync()},1500);
 if('serviceWorker' in navigator){
  navigator.serviceWorker.register('/sw.js').catch(()=>{});
  let refreshing=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;refreshing=1;location.reload()});
