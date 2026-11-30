@@ -791,7 +791,20 @@ const TPRI=[{k:'critical',n:'Critical'},{k:'important',n:'Important'},{k:'highri
 const tpri=k=>TPRI.find(p=>p.k===k);
 const TPRI_RANK={critical:0,important:1,highrisk:2,medium:3,low:4};
 const taskPriRank=t=>t&&t.pri!=null&&t.pri!==''&&TPRI_RANK[t.pri]!=null?TPRI_RANK[t.pri]:9;
-const sortTasksBoard=(a,b)=>taskPriRank(a)-taskPriRank(b)||((b.created||'')<(a.created||'')?-1:(b.created||'')>(a.created||'')?1:0)||((a.t||'').localeCompare(b.t||''));
+const sortTasksBoard=(a,b)=>(taskPriRank(a)-taskPriRank(b))||((b.created||'')<(a.created||'')?-1:(b.created||'')>(a.created||'')?1:0)||String(a.t||'').localeCompare(String(b.t||''));
+function pinTaskInColumn(task){if(!task)return;
+ const order=S.cols.map(c=>c[0]);
+ S.tasks.forEach(t=>{if(t.col&&!order.includes(t.col))order.push(t.col)});
+ const grouped={};order.forEach(k=>{grouped[k]=[]});
+ S.tasks.forEach(t=>{(grouped[t.col]||(grouped[t.col]=[])).push(t)});
+ // Critical always first in its column; then other priorities
+ order.forEach(k=>{if(grouped[k])grouped[k].sort(sortTasksBoard)});
+ if(task.pri==='critical'&&grouped[task.col]){
+  grouped[task.col]=grouped[task.col].filter(x=>x!==task);
+  grouped[task.col].unshift(task);
+ }
+ S.tasks=order.flatMap(k=>grouped[k]||[]);
+}
 const TEAM=[{id:'mk',n:'Mira Kovač',r:'Lead architect',on:1},{id:'jo',n:'Jonah Okafor',r:'Designer',on:1},{id:'sa',n:'Sana Aziz',r:'Project manager',on:1},{id:'le',n:'Leo Brandt',r:'Engineer'},{id:'yu',n:'Yuki Tan',r:'Visualiser',on:1},{id:'ro',n:'Rosa Lind',r:'Interior designer',on:1}];
 const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
 const today=new Date();const dOff=n=>{const d=new Date(today);d.setDate(d.getDate()+n);return iso(d)};
@@ -1402,8 +1415,8 @@ $('board').addEventListener('pointerdown',e=>{
 });
 $('board').addEventListener('change',e=>{
  const p=e.target.closest('[data-tpri]');if(p){snap();const t=S.tasks.find(x=>x.id==p.dataset.tpri);if(!t)return;t.pri=p.value||'';
-  if(t.pri==='critical'){S.tasks=S.tasks.filter(x=>x!==t);const i=S.tasks.findIndex(x=>x.col===t.col);S.tasks.splice(i<0?0:i,0,t)}
-  save();renderBoard();toast(t.pri?`“${t.t}” → ${tpri(t.pri).n}${t.pri==='critical'?' · moved to top':''}`:`“${t.t}” priority cleared`);return}
+  pinTaskInColumn(t);save();renderBoard();
+  toast(t.pri?`“${t.t}” → ${tpri(t.pri).n}${t.pri==='critical'?' · top of column':''}`:`“${t.t}” priority cleared`);return}
  const s=e.target.closest('[data-tst]');if(!s)return;snap();const t=S.tasks.find(x=>x.id==s.dataset.tst);t.col=s.value;save();renderBoard();renderNotes();toast(`“${t.t}” → ${colName(t.col)}`)});
 $('board').addEventListener('click',e=>{
  if(Date.now()-dndSuppressClick<350){e.preventDefault();e.stopPropagation();return}
@@ -1830,7 +1843,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if(aiPresenting){aiShowPrese
 $('form').addEventListener('submit',e=>{e.preventDefault();const t=$('fTitle').value.trim();if(!t)return;snap();
  const id=Date.now(),who=kind==='session'?ME:$('fWho').value,tyv=$('fType').value;
  if(kind==='project'){const n=S.projects.reduce((a,p)=>Math.max(a,parseInt(p.code.slice(3))||0),200)+1;S.projects.push({id,n:t,c:$('fClient').value.trim()||'New client',lead:who,s:iso(today),e:$('fDue').value||dOff(30),p:0,code:'NL-'+n,cat:$('fCat').value,area:'',st:1,fee:0,fu:0,team:[who],ns:'Not started'});toast('Project created')}
- else if(kind==='task'){S.tasks.push({id,t,col:$('fStatus').value||'todo',who,due:$('fDue').value||dOff(0),ty:tyv,pri:$('fPri').value||'medium'});toast('Task added')}
+ else if(kind==='task'){const nt={id,t,col:$('fStatus').value||'todo',who,due:$('fDue').value||dOff(0),ty:tyv,pri:$('fPri').value||'medium'};S.tasks.push(nt);if(nt.pri==='critical')pinTaskInColumn(nt);toast('Task added')}
  else{const [H,M]=($('fStart').value||'10:00').split(':').map(Number),d=Math.max(.25,Math.min(8,+$('fDur').value||1)),s=Math.max(START,Math.min(START+SPAN-d,H+Math.round(M/15)/4));S.sessions.push({id,who,s,d,t,ty:tyv});toast('Session booked at '+hm(s))}
  save();renderAll();$('modal').hidden=true});
 

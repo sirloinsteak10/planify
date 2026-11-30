@@ -1,5 +1,5 @@
 /* Planify service worker — fast open + quick update to match web */
-const CACHE = 'planify-v13';
+const CACHE = 'planify-v14';
 const PRECACHE = [
   '/',
   '/index.html',
