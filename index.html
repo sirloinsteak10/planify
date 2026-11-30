@@ -222,19 +222,21 @@ a.nb{display:inline-flex;align-items:center;text-decoration:none}
 .addbtn:hover{background:var(--card);color:var(--ink)}
 #colForm{width:100%;display:grid;gap:8px}#colForm input{height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:14px;width:100%}
 #colForm .act{display:flex;gap:8px;justify-content:flex-end}
-.col{background:var(--card2);border-radius:14px;padding:8px;min-height:160px;box-shadow:0 0 0 1px var(--line);transition:box-shadow .12s ease,background .12s ease}
-.col.over{box-shadow:0 0 0 2px var(--ink);background:color-mix(in srgb,var(--ink) 4%,var(--card2))}
-.col.col-dragging{opacity:.4}
+.col{background:var(--card2);border-radius:14px;padding:8px;min-height:160px;box-shadow:0 0 0 1px var(--line);transition:box-shadow .15s ease,background .15s ease,transform .15s ease}
+.col.over{box-shadow:0 0 0 2px var(--ink);background:color-mix(in srgb,var(--ink) 5%,var(--card2));transform:translateY(-1px)}
+.col.col-dragging{opacity:.35}
 .col.slot-before{box-shadow:-3px 0 0 0 var(--ink),0 0 0 1px var(--line)}
 .col.slot-after{box-shadow:3px 0 0 0 var(--ink),0 0 0 1px var(--line)}
-.col-ghost{position:fixed;z-index:80;pointer-events:none;min-width:140px;max-width:min(260px,78vw);padding:10px 14px;border-radius:12px;background:var(--card);box-shadow:0 12px 28px #0003;font:700 13px Outfit;color:var(--ink);opacity:.95;transform:rotate(1deg)}
+.col-ghost{position:fixed;z-index:90;pointer-events:none;min-width:140px;max-width:min(260px,78vw);padding:10px 14px;border-radius:12px;background:var(--card);box-shadow:0 16px 36px #0004;font:700 13px Outfit;color:var(--ink);opacity:.98;will-change:left,top}
 .col h3{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;margin:2px 4px 8px;color:var(--mute);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .col h3:active{cursor:grabbing}
 .col h3 .cn{color:var(--ink);text-transform:none;letter-spacing:0;font-size:13px;font-weight:700}
-.task{background:var(--card);border-radius:10px;padding:10px 11px;margin-bottom:6px;cursor:grab;box-shadow:0 0 0 1px var(--line);position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.task{background:var(--card);border-radius:10px;padding:10px 11px;margin-bottom:6px;cursor:grab;box-shadow:0 0 0 1px var(--line);position:relative;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:opacity .12s ease,box-shadow .12s ease}
 .task:active{cursor:grabbing}
-.task.dragging{opacity:.35}
-.task-ghost{position:fixed;z-index:80;pointer-events:none;width:min(260px,78vw);opacity:.95;box-shadow:0 12px 28px #0003;transform:rotate(2deg);margin:0}
+.task.dragging{opacity:.28;box-shadow:none}
+.task-ghost{position:fixed;z-index:90;pointer-events:none;margin:0;opacity:.98;box-shadow:0 18px 40px #0004;border-radius:10px;transform:scale(1.03);will-change:left,top;touch-action:none}
+body.is-dnd{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+body.is-dnd .board{scroll-snap-type:none}
 .task p{margin:0 0 6px;font-weight:600;font-size:13.5px;line-height:1.35}
 .task .meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);min-height:26px}
 .task .tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600}
@@ -1299,99 +1301,115 @@ function renderBoard(){const C=COLS();
  if($('tSum'))$('tSum').textContent=`${open.length} open · ${S.tasks.filter(t=>t.col==='doing').length} in progress · ${rev} for review${lateN?' · '+lateN+' late':''}`;
  $('board').innerHTML=C.map(([k,n,custom])=>{const all=S.tasks.filter(t=>t.col===k&&match(t.t));const capped=k==='done'&&!showAllDone&&!query&&all.length>8;const ts=capped?[...all].sort((a,b)=>(b.created||'')<(a.created||'')?-1:1).slice(0,8):all;
   return `<div class="col" data-col="${k}"><h3><span class="cn">${esc(n)}</span><span class="cc">${all.length}${custom&&!all.length?`<button class="colx" data-delcol="${k}" aria-label="Delete status ${esc(n)}">✕</button>`:''}</span></h3>${ts.map(t=>{const late=k!=='done'&&t.due&&t.due<iso(today);const pk=t.pri&&tpri(t.pri)?t.pri:'';
-   return `<div class="task" draggable="true" data-id="${t.id}"><p>${esc(t.t)}</p><div class="meta">${t.who?av(t.who):''}${t.ty?`<span class="tag">${svg(t.ty)}${ty(t.ty).n}</span>`:''}${t.due?`<span class="due${late?' late':''}">${new Date(t.due+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span>`:''}<label class="tpri ${pk}"><select data-tpri="${t.id}" draggable="false" aria-label="Priority of ${esc(t.t)}"><option value="">Priority</option>${TPRI.map(p=>`<option value="${p.k}"${pk===p.k?' selected':''}>${esc(p.n)}</option>`).join('')}</select></label><label class="tst"><select data-tst="${t.id}" draggable="false" aria-label="Status of ${esc(t.t)}">${C.map(([ck,cn])=>`<option value="${ck}"${ck===k?' selected':''}>${esc(cn)}</option>`).join('')}</select></label><button type="button" class="del" data-del="${t.id}" draggable="false" aria-label="Delete task">✕</button></div></div>`}).join('')||'<div class="empty">Drop tasks here</div>'}${capped?`<button class="addbtn" data-showdone>Show all ${all.length}</button>`:k==='done'&&showAllDone&&all.length>8?'<button class="addbtn" data-showdone>Show fewer</button>':''}</div>`}).join('')+
+   return `<div class="task" data-id="${t.id}"><p>${esc(t.t)}</p><div class="meta">${t.who?av(t.who):''}${t.ty?`<span class="tag">${svg(t.ty)}${ty(t.ty).n}</span>`:''}${t.due?`<span class="due${late?' late':''}">${new Date(t.due+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span>`:''}<label class="tpri ${pk}"><select data-tpri="${t.id}" aria-label="Priority of ${esc(t.t)}"><option value="">Priority</option>${TPRI.map(p=>`<option value="${p.k}"${pk===p.k?' selected':''}>${esc(p.n)}</option>`).join('')}</select></label><label class="tst"><select data-tst="${t.id}" aria-label="Status of ${esc(t.t)}">${C.map(([ck,cn])=>`<option value="${ck}"${ck===k?' selected':''}>${esc(cn)}</option>`).join('')}</select></label><button type="button" class="del" data-del="${t.id}" aria-label="Delete task">✕</button></div></div>`}).join('')||'<div class="empty">Drop tasks here</div>'}${capped?`<button class="addbtn" data-showdone>Show all ${all.length}</button>`:k==='done'&&showAllDone&&all.length>8?'<button class="addbtn" data-showdone>Show fewer</button>':''}</div>`}).join('')+
   `<div class="col addcol">${addingCol?`<form id="colForm"><input id="colName" maxlength="24" placeholder="Status name" required><div class="act"><button type="button" class="mini" data-cancelcol>Cancel</button><button class="mini k">Add</button></div></form>`:`<button class="addbtn" data-addcol><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add status</button>`}</div>`;
  $('ctTasks').textContent=rev||'';
  if(addingCol)$('colName').focus();
  $('fStatus').innerHTML=C.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('');
 }
-let dragTask=null,addingCol=false,showAllDone=false,ptrDrag=null,colDrag=null;
-function clearColOver(){document.querySelectorAll('.col.over').forEach(x=>x.classList.remove('over'))}
-function clearColSlot(){document.querySelectorAll('.col.slot-before,.col.slot-after,.col.col-dragging').forEach(x=>{x.classList.remove('slot-before','slot-after','col-dragging')})}
-function highlightColAt(x,y){clearColOver();const el=document.elementFromPoint(x,y);const c=el&&el.closest&&el.closest('.col:not(.addcol)');if(c)c.classList.add('over');return c}
+let addingCol=false,showAllDone=false,ptrDrag=null,colDrag=null,dndRaf=0,dndSuppressClick=0;
+function clearColOver(){document.querySelectorAll('#board .col.over').forEach(x=>x.classList.remove('over'))}
+function clearColSlot(){document.querySelectorAll('#board .col.slot-before,#board .col.slot-after,#board .col.col-dragging').forEach(x=>{x.classList.remove('slot-before','slot-after','col-dragging')})}
+function colAtPoint(x,y){const cols=document.querySelectorAll('#board .col:not(.addcol)');
+ let best=null,bestD=1e9;
+ for(const c of cols){const r=c.getBoundingClientRect();
+  if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)return c;
+  const cx=Math.max(r.left,Math.min(x,r.right)),cy=Math.max(r.top,Math.min(y,r.bottom));
+  const d=(x-cx)*(x-cx)+(y-cy)*(y-cy);if(d<bestD){bestD=d;best=c}}
+ return bestD<220*220?best:null}
+function highlightColAt(x,y){clearColOver();const c=colAtPoint(x,y);if(c)c.classList.add('over');return c}
 function highlightColSlot(x,fromKey){clearColSlot();const cols=[...document.querySelectorAll('#board .col:not(.addcol)')];
  let target=null,side='after';
  for(const c of cols){if(c.dataset.col===fromKey)continue;const r=c.getBoundingClientRect(),mid=r.left+r.width/2;
   if(x<mid){target=c;side='before';break}target=c;side='after'}
  if(target){target.classList.add(side==='before'?'slot-before':'slot-after');const src=document.querySelector(`#board .col[data-col="${CSS.escape(fromKey)}"]`);if(src)src.classList.add('col-dragging')}
  return target?{key:target.dataset.col,side}:null}
-function moveTaskToCol(id,to){const t=S.tasks.find(x=>x.id===id);if(!t||t.col===to)return false;snap();t.col=to;save();renderAll();toast('Moved to '+colName(to));return true}
+function moveTaskToCol(id,to){const t=S.tasks.find(x=>x.id===id);if(!t||t.col===to)return false;snap();t.col=to;save();renderBoard();renderNotes();toast('Moved to '+colName(to));return true}
 function moveColOrder(fromKey,toKey,side){const from=S.cols.findIndex(c=>c[0]===fromKey),to=S.cols.findIndex(c=>c[0]===toKey);
  if(from<0||to<0||fromKey===toKey)return false;
  let insert=side==='after'?to+1:to;if(from<insert)insert--;
- if(insert===from)return false;snap();const [item]=S.cols.splice(from,1);S.cols.splice(insert,0,item);save();renderAll();toast('Status order updated');return true}
-function boardEdgeScroll(x){const board=$('board'),br=board.getBoundingClientRect();
- if(x<br.left+40)board.scrollLeft-=14;else if(x>br.right-40)board.scrollLeft+=14}
-function endPtrDrag(drop){if(!ptrDrag)return;const {id,ghost,el,moved}=ptrDrag;
+ if(insert===from)return false;snap();const [item]=S.cols.splice(from,1);S.cols.splice(insert,0,item);save();renderBoard();toast('Status order updated');return true}
+function stopDndScroll(){if(dndRaf){cancelAnimationFrame(dndRaf);dndRaf=0}}
+function boardEdgeScroll(x){const board=$('board');if(!board)return;const br=board.getBoundingClientRect(),edge=56;
+ let dx=0;if(x<br.left+edge)dx=-(Math.max(6,((br.left+edge)-x)*.35));
+ else if(x>br.right-edge)dx=Math.max(6,(x-(br.right-edge))*.35);
+ if(!dx){stopDndScroll();return}
+ const tick=()=>{board.scrollLeft+=dx;dndRaf=requestAnimationFrame(tick)};
+ if(!dndRaf)dndRaf=requestAnimationFrame(tick)}
+function setDndBody(on){document.body.classList.toggle('is-dnd',!!on)}
+function unbindDndDocs(){document.removeEventListener('pointermove',onDndMove,true);document.removeEventListener('pointerup',onDndUp,true);document.removeEventListener('pointercancel',onDndUp,true)}
+function bindDndDocs(){unbindDndDocs();document.addEventListener('pointermove',onDndMove,true);document.addEventListener('pointerup',onDndUp,true);document.addEventListener('pointercancel',onDndUp,true)}
+function placeGhost(g,x,y,ox,oy){if(!g)return;g.style.left=Math.round(x-ox)+'px';g.style.top=Math.round(y-oy)+'px'}
+function endPtrDrag(drop){if(!ptrDrag)return;const {id,ghost,el,moved,hold}=ptrDrag;
+ if(hold)clearTimeout(hold);stopDndScroll();unbindDndDocs();setDndBody(false);
  if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);
- if(el)el.classList.remove('dragging');
- const over=document.querySelector('.col.over');clearColOver();
- const to=drop&&over&&over.dataset.col;ptrDrag=null;dragTask=null;
- if(moved&&to)moveTaskToCol(id,to)}
+ if(el){el.classList.remove('dragging');el.style.touchAction=''}
+ const over=document.querySelector('#board .col.over');clearColOver();
+ const to=drop&&moved&&over&&over.dataset.col;ptrDrag=null;
+ if(moved)dndSuppressClick=Date.now();
+ if(to)moveTaskToCol(id,to)}
 function endColDrag(drop){if(!colDrag)return;const {key,ghost,moved,slot}=colDrag;
+ stopDndScroll();unbindDndDocs();setDndBody(false);
  if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);
  clearColSlot();const s=drop&&moved&&slot;colDrag=null;
+ if(moved)dndSuppressClick=Date.now();
  if(s)moveColOrder(key,s.key,s.side)}
+function activateTaskDrag(){if(!ptrDrag||ptrDrag.moved)return;ptrDrag.moved=true;setDndBody(true);
+ ptrDrag.el.classList.add('dragging');ptrDrag.el.style.touchAction='none';
+ const g=ptrDrag.el.cloneNode(true);g.className='task task-ghost';
+ const r=ptrDrag.el.getBoundingClientRect();g.style.width=r.width+'px';
+ document.body.appendChild(g);ptrDrag.ghost=g;placeGhost(g,ptrDrag.lx,ptrDrag.ly,ptrDrag.ox,ptrDrag.oy)}
+function onDndMove(e){
+ if(colDrag&&e.pointerId===colDrag.pid){
+  colDrag.lx=e.clientX;colDrag.ly=e.clientY;
+  const dx=e.clientX-colDrag.x0,dy=e.clientY-colDrag.y0;
+  if(!colDrag.moved&&dx*dx+dy*dy<36)return;
+  if(!colDrag.moved){colDrag.moved=true;setDndBody(true);colDrag.el.classList.add('col-dragging');
+   const g=document.createElement('div');g.className='col-ghost';g.textContent=colName(colDrag.key);
+   document.body.appendChild(g);colDrag.ghost=g}
+  placeGhost(colDrag.ghost,e.clientX,e.clientY,colDrag.ox,colDrag.oy);
+  colDrag.slot=highlightColSlot(e.clientX,colDrag.key);boardEdgeScroll(e.clientX);e.preventDefault();return}
+ if(!ptrDrag||e.pointerId!==ptrDrag.pid)return;
+ ptrDrag.lx=e.clientX;ptrDrag.ly=e.clientY;
+ const dx=e.clientX-ptrDrag.x0,dy=e.clientY-ptrDrag.y0,dist=dx*dx+dy*dy;
+ if(!ptrDrag.moved){
+  if(ptrDrag.touch){if(dist>22*22){clearTimeout(ptrDrag.hold);ptrDrag.hold=null;ptrDrag=null;unbindDndDocs();return}
+   return}
+  if(dist<36)return;activateTaskDrag()}
+ if(!ptrDrag||!ptrDrag.moved)return;
+ placeGhost(ptrDrag.ghost,e.clientX,e.clientY,ptrDrag.ox,ptrDrag.oy);
+ highlightColAt(e.clientX,e.clientY);boardEdgeScroll(e.clientX);e.preventDefault()}
+function onDndUp(e){
+ if(colDrag&&e.pointerId===colDrag.pid)endColDrag(true);
+ else if(ptrDrag&&e.pointerId===ptrDrag.pid)endPtrDrag(true)}
 $('board').addEventListener('pointerdown',e=>{
  if(e.button&&e.button!==0)return;
  if(e.target.closest('select,[data-tst],[data-tpri],.del,button,a,input,.tst,.tpri,.colx,[data-delcol],[data-addcol],[data-showdone],#colForm'))return;
  const h=e.target.closest('.col:not(.addcol) > h3');
  if(h){const col=h.closest('.col');if(!col||!col.dataset.col)return;
-  colDrag={key:col.dataset.col,el:col,x0:e.clientX,y0:e.clientY,moved:false,ghost:null,pid:e.pointerId,slot:null};
-  try{col.setPointerCapture(e.pointerId)}catch(err){}return}
+  const r=h.getBoundingClientRect();
+  colDrag={key:col.dataset.col,el:col,x0:e.clientX,y0:e.clientY,lx:e.clientX,ly:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,moved:false,ghost:null,pid:e.pointerId,slot:null};
+  bindDndDocs();try{h.setPointerCapture(e.pointerId)}catch(err){}return}
  const t=e.target.closest('.task');if(!t||!t.dataset.id)return;
- ptrDrag={id:+t.dataset.id,el:t,x0:e.clientX,y0:e.clientY,moved:false,ghost:null,pid:e.pointerId};
+ const r=t.getBoundingClientRect(),touch=e.pointerType==='touch';
+ ptrDrag={id:+t.dataset.id,el:t,x0:e.clientX,y0:e.clientY,lx:e.clientX,ly:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,moved:false,ghost:null,pid:e.pointerId,touch,hold:null};
+ bindDndDocs();
+ if(touch){ptrDrag.hold=setTimeout(()=>{if(ptrDrag&&ptrDrag.pid===e.pointerId)activateTaskDrag()},140)}
  try{t.setPointerCapture(e.pointerId)}catch(err){}
 });
-$('board').addEventListener('pointermove',e=>{
- if(colDrag&&e.pointerId===colDrag.pid){
-  const dx=e.clientX-colDrag.x0,dy=e.clientY-colDrag.y0;
-  if(!colDrag.moved&&dx*dx+dy*dy<64)return;
-  if(!colDrag.moved){colDrag.moved=true;colDrag.el.classList.add('col-dragging');
-   const g=document.createElement('div');g.className='col-ghost';g.textContent=colName(colDrag.key);
-   document.body.appendChild(g);colDrag.ghost=g}
-  if(colDrag.ghost){colDrag.ghost.style.left=(e.clientX-48)+'px';colDrag.ghost.style.top=(e.clientY-18)+'px'}
-  colDrag.slot=highlightColSlot(e.clientX,colDrag.key);boardEdgeScroll(e.clientX);e.preventDefault();return}
- if(!ptrDrag||(ptrDrag.pid!=null&&e.pointerId!==ptrDrag.pid))return;
- const dx=e.clientX-ptrDrag.x0,dy=e.clientY-ptrDrag.y0;
- if(!ptrDrag.moved&&dx*dx+dy*dy<64)return;
- if(!ptrDrag.moved){ptrDrag.moved=true;dragTask=ptrDrag.id;ptrDrag.el.classList.add('dragging');
-  const g=ptrDrag.el.cloneNode(true);g.classList.add('task','task-ghost');g.classList.remove('dragging');g.removeAttribute('draggable');
-  document.body.appendChild(g);ptrDrag.ghost=g}
- if(ptrDrag.ghost){ptrDrag.ghost.style.left=(e.clientX-40)+'px';ptrDrag.ghost.style.top=(e.clientY-20)+'px'}
- highlightColAt(e.clientX,e.clientY);boardEdgeScroll(e.clientX);e.preventDefault();
-});
-$('board').addEventListener('pointerup',e=>{
- if(colDrag&&e.pointerId===colDrag.pid)endColDrag(true);
- else if(ptrDrag&&e.pointerId===ptrDrag.pid)endPtrDrag(true)});
-$('board').addEventListener('pointercancel',e=>{
- if(colDrag&&e.pointerId===colDrag.pid)endColDrag(false);
- else if(ptrDrag&&e.pointerId===ptrDrag.pid)endPtrDrag(false)});
-$('board').addEventListener('dragstart',e=>{
- if(colDrag||(ptrDrag&&ptrDrag.moved)){e.preventDefault();return}
- if(e.target.closest('select,[data-tst],[data-tpri],.del,button,a,input,.tst,.tpri,h3')){e.preventDefault();return}
- const t=e.target.closest('.task');if(!t)return;
- dragTask=+t.dataset.id;t.classList.add('dragging');e.dataTransfer.effectAllowed='move';
- try{e.dataTransfer.setData('text/plain',String(dragTask))}catch(err){}
-});
-$('board').addEventListener('dragover',e=>{const c=e.target.closest('.col:not(.addcol)');if(c&&dragTask){e.preventDefault();e.dataTransfer.dropEffect='move';document.querySelectorAll('.col.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')}});
-$('board').addEventListener('dragleave',e=>{const c=e.target.closest('.col');if(c&&!c.contains(e.relatedTarget))c.classList.remove('over')});
-$('board').addEventListener('drop',e=>{const c=e.target.closest('.col:not(.addcol)');if(!c||!dragTask)return;e.preventDefault();
- const id=dragTask;dragTask=null;clearColOver();document.querySelectorAll('.task.dragging').forEach(x=>x.classList.remove('dragging'));
- moveTaskToCol(id,c.dataset.col)});
-$('board').addEventListener('dragend',()=>{dragTask=null;clearColOver();document.querySelectorAll('.task.dragging').forEach(x=>x.classList.remove('dragging'))});
 $('board').addEventListener('change',e=>{
  const p=e.target.closest('[data-tpri]');if(p){snap();const t=S.tasks.find(x=>x.id==p.dataset.tpri);if(!t)return;t.pri=p.value||'';save();renderBoard();toast(t.pri?`“${t.t}” → ${tpri(t.pri).n}`:`“${t.t}” priority cleared`);return}
- const s=e.target.closest('[data-tst]');if(!s)return;snap();const t=S.tasks.find(x=>x.id==s.dataset.tst);t.col=s.value;save();renderAll();toast(`“${t.t}” → ${colName(t.col)}`)});
+ const s=e.target.closest('[data-tst]');if(!s)return;snap();const t=S.tasks.find(x=>x.id==s.dataset.tst);t.col=s.value;save();renderBoard();renderNotes();toast(`“${t.t}” → ${colName(t.col)}`)});
 $('board').addEventListener('click',e=>{
- const d=e.target.closest('[data-del]');if(d){snap();S.tasks=S.tasks.filter(t=>t.id!=d.dataset.del);save();renderAll();toast('Task deleted');return}
+ if(Date.now()-dndSuppressClick<350){e.preventDefault();e.stopPropagation();return}
+ const d=e.target.closest('[data-del]');if(d){snap();S.tasks=S.tasks.filter(t=>t.id!=d.dataset.del);save();renderBoard();renderNotes();toast('Task deleted');return}
  if(e.target.closest('[data-showdone]')){showAllDone=!showAllDone;renderBoard();return}
  if(e.target.closest('[data-addcol]')){addingCol=true;renderBoard();return}
  if(e.target.closest('[data-cancelcol]')){addingCol=false;renderBoard();return}
- const x=e.target.closest('[data-delcol]');if(x){snap();const n=colName(x.dataset.delcol);S.cols=S.cols.filter(c=>c[0]!==x.dataset.delcol);save();renderAll();toast(`Status “${n}” removed`)}});
+ const x=e.target.closest('[data-delcol]');if(x){snap();const n=colName(x.dataset.delcol);S.cols=S.cols.filter(c=>c[0]!==x.dataset.delcol);save();renderBoard();toast(`Status “${n}” removed`)}});
 $('board').addEventListener('submit',e=>{if(e.target.id!=='colForm')return;e.preventDefault();const n=$('colName').value.trim();if(!n)return;
  if(COLS().some(c=>c[1].toLowerCase()===n.toLowerCase())){toast('That status already exists');return}
- snap();const k='c'+Date.now();const di=S.cols.findIndex(c=>c[0]==='done');S.cols.splice(di<0?S.cols.length:di,0,[k,n,1]);addingCol=false;save();renderAll();toast(`Status “${n}” added`)});
+ snap();const k='c'+Date.now();const di=S.cols.findIndex(c=>c[0]==='done');S.cols.splice(di<0?S.cols.length:di,0,[k,n,1]);addingCol=false;save();renderBoard();toast(`Status “${n}” added`)});
 
 let calShow={proj:1,gcal:1,task:1};const calMonths={};
 try{const v=JSON.parse(localStorage.getItem('planify-calshow')||'null');if(v)calShow=Object.assign(calShow,v)}catch(e){}
