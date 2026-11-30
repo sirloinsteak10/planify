@@ -789,6 +789,9 @@ const svg=k=>`<svg class="i" viewBox="0 0 24 24">${IC[k]}</svg>`;
 const TYPES=[{k:'design',n:'Design'},{k:'site',n:'Site visit'},{k:'review',n:'Review'},{k:'client',n:'Client'}];
 const TPRI=[{k:'critical',n:'Critical'},{k:'important',n:'Important'},{k:'highrisk',n:'High Risk'},{k:'medium',n:'Medium Priority'},{k:'low',n:'Low Priority'}];
 const tpri=k=>TPRI.find(p=>p.k===k);
+const TPRI_RANK={critical:0,important:1,highrisk:2,medium:3,low:4};
+const taskPriRank=t=>t&&t.pri!=null&&t.pri!==''&&TPRI_RANK[t.pri]!=null?TPRI_RANK[t.pri]:9;
+const sortTasksBoard=(a,b)=>taskPriRank(a)-taskPriRank(b)||((b.created||'')<(a.created||'')?-1:(b.created||'')>(a.created||'')?1:0)||((a.t||'').localeCompare(b.t||''));
 const TEAM=[{id:'mk',n:'Mira Kovač',r:'Lead architect',on:1},{id:'jo',n:'Jonah Okafor',r:'Designer',on:1},{id:'sa',n:'Sana Aziz',r:'Project manager',on:1},{id:'le',n:'Leo Brandt',r:'Engineer'},{id:'yu',n:'Yuki Tan',r:'Visualiser',on:1},{id:'ro',n:'Rosa Lind',r:'Interior designer',on:1}];
 const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
 const today=new Date();const dOff=n=>{const d=new Date(today);d.setDate(d.getDate()+n);return iso(d)};
@@ -1299,7 +1302,7 @@ $('tPrev').onclick=()=>{tOff-=2;renderTimeline()};$('tNext').onclick=()=>{tOff+=
 function renderBoard(){const C=COLS();
  const open=S.tasks.filter(t=>t.col!=='done'),lateN=open.filter(t=>t.due&&t.due<iso(today)).length,rev=S.tasks.filter(t=>t.col==='review').length;
  if($('tSum'))$('tSum').textContent=`${open.length} open · ${S.tasks.filter(t=>t.col==='doing').length} in progress · ${rev} for review${lateN?' · '+lateN+' late':''}`;
- $('board').innerHTML=C.map(([k,n,custom])=>{const all=S.tasks.filter(t=>t.col===k&&match(t.t));const capped=k==='done'&&!showAllDone&&!query&&all.length>8;const ts=capped?[...all].sort((a,b)=>(b.created||'')<(a.created||'')?-1:1).slice(0,8):all;
+ $('board').innerHTML=C.map(([k,n,custom])=>{const all=S.tasks.filter(t=>t.col===k&&match(t.t)).sort(sortTasksBoard);const capped=k==='done'&&!showAllDone&&!query&&all.length>8;const ts=capped?all.slice(0,8):all;
   return `<div class="col" data-col="${k}"><h3><span class="cn">${esc(n)}</span><span class="cc">${all.length}${custom&&!all.length?`<button class="colx" data-delcol="${k}" aria-label="Delete status ${esc(n)}">✕</button>`:''}</span></h3>${ts.map(t=>{const late=k!=='done'&&t.due&&t.due<iso(today);const pk=t.pri&&tpri(t.pri)?t.pri:'';
    return `<div class="task" data-id="${t.id}"><p>${esc(t.t)}</p><div class="meta">${t.who?av(t.who):''}${t.ty?`<span class="tag">${svg(t.ty)}${ty(t.ty).n}</span>`:''}${t.due?`<span class="due${late?' late':''}">${new Date(t.due+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span>`:''}<label class="tpri ${pk}"><select data-tpri="${t.id}" aria-label="Priority of ${esc(t.t)}"><option value="">Priority</option>${TPRI.map(p=>`<option value="${p.k}"${pk===p.k?' selected':''}>${esc(p.n)}</option>`).join('')}</select></label><label class="tst"><select data-tst="${t.id}" aria-label="Status of ${esc(t.t)}">${C.map(([ck,cn])=>`<option value="${ck}"${ck===k?' selected':''}>${esc(cn)}</option>`).join('')}</select></label><button type="button" class="del" data-del="${t.id}" aria-label="Delete task">✕</button></div></div>`}).join('')||'<div class="empty">Drop tasks here</div>'}${capped?`<button class="addbtn" data-showdone>Show all ${all.length}</button>`:k==='done'&&showAllDone&&all.length>8?'<button class="addbtn" data-showdone>Show fewer</button>':''}</div>`}).join('')+
   `<div class="col addcol">${addingCol?`<form id="colForm"><input id="colName" maxlength="24" placeholder="Status name" required><div class="act"><button type="button" class="mini" data-cancelcol>Cancel</button><button class="mini k">Add</button></div></form>`:`<button class="addbtn" data-addcol><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add status</button>`}</div>`;
@@ -1398,7 +1401,9 @@ $('board').addEventListener('pointerdown',e=>{
  try{t.setPointerCapture(e.pointerId)}catch(err){}
 });
 $('board').addEventListener('change',e=>{
- const p=e.target.closest('[data-tpri]');if(p){snap();const t=S.tasks.find(x=>x.id==p.dataset.tpri);if(!t)return;t.pri=p.value||'';save();renderBoard();toast(t.pri?`“${t.t}” → ${tpri(t.pri).n}`:`“${t.t}” priority cleared`);return}
+ const p=e.target.closest('[data-tpri]');if(p){snap();const t=S.tasks.find(x=>x.id==p.dataset.tpri);if(!t)return;t.pri=p.value||'';
+  if(t.pri==='critical'){S.tasks=S.tasks.filter(x=>x!==t);const i=S.tasks.findIndex(x=>x.col===t.col);S.tasks.splice(i<0?0:i,0,t)}
+  save();renderBoard();toast(t.pri?`“${t.t}” → ${tpri(t.pri).n}${t.pri==='critical'?' · moved to top':''}`:`“${t.t}” priority cleared`);return}
  const s=e.target.closest('[data-tst]');if(!s)return;snap();const t=S.tasks.find(x=>x.id==s.dataset.tst);t.col=s.value;save();renderBoard();renderNotes();toast(`“${t.t}” → ${colName(t.col)}`)});
 $('board').addEventListener('click',e=>{
  if(Date.now()-dndSuppressClick<350){e.preventDefault();e.stopPropagation();return}
