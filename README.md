@@ -6,8 +6,8 @@ Project and finance planner for Luna Beach Club, built as a single-page web app 
 
 - **Home**: tasks in progress, projects due, subscription spend, a switchable timeline (projects or subscription renewals) and a Next up panel that combines Google Calendar events, project due dates and subscription renewals.
 - **Calendar**: project start and due dates, plus task due dates.
-- **Tasks**: board with drag-and-drop, per-card status, and custom statuses.
-- **Projects**: project cards with status, dates and links to Notion.
+- **Tasks**: board with drag-and-drop, per-card status, custom statuses, and an optional cover image.
+- **Projects**: project cards with status, dates, an optional cover image, and links to Notion.
 - **Subscriptions**: subscription tracker with priority, status, renewal dates and monthly cost (IDR).
 - **Purchases**: purchase request (PR) table with priority, status, filters and CSV copy.
 
